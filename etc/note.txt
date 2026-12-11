@@ -1,0 +1,6 @@
+consensus:
+ 1: xxxxxx
+ 2: Humbird-1
+ 3: SyncRR
+ 4: Humbird-2
+ 5: DispersedSimplex

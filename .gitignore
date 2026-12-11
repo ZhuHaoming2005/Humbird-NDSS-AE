@@ -1,0 +1,12 @@
+/etc/DBFile/
+etc/key/
+.vscode/
+.idea/
+*.log
+./server
+./client
+ecdsagen
+*.tmp
+.DS_Store
+__pycache__/
+docs/

@@ -1,0 +1,77 @@
+// Implements the network layer services for the library
+
+syntax = "proto3";
+
+package communication;
+option go_package = "proto/communication";
+
+// The service definitions.
+service Send {
+
+  rpc SendMsg (RawMessage) returns (Empty) {}
+  rpc SendRequest (Request) returns (RawMessage) {}
+  rpc Join (RawMessage) returns (RawMessage) {}
+
+  rpc RBCSendByteMsg (RawMessage) returns (Empty) {}
+  rpc ABASendByteMsg (RawMessage) returns (Empty) {}
+  rpc PRFSendByteMsg (RawMessage) returns (Empty) {}
+
+  rpc ECRBCSendByteMsg (RawMessage) returns (Empty) {}
+  rpc CBCSendByteMsg (RawMessage) returns (Empty) {}
+  rpc EVCBCSendByteMsg (RawMessage) returns (Empty) {}
+  rpc MVBASendByteMsg (RawMessage) returns (Empty) {}
+  rpc RetrieveSendByteMsg (RawMessage) returns (Empty) {}
+  rpc SimpleSendByteMsg (RawMessage) returns (Empty) {}
+  rpc EchoSendByteMsg (RawMessage) returns (Empty) {}
+  rpc GCSendByteMsg (RawMessage) returns (Empty) {}
+
+  rpc HACSSSendByteMsg (RawMessage) returns (Empty) {}
+
+  rpc HotStuffSendByteMsg (RawMessage) returns (Empty) {}
+  rpc SyncRRSendByteMsg (RawMessage) returns (Empty) {}
+  rpc Koala1SendByteMsg (RawMessage) returns (Empty) {}
+  rpc MMRSendByteMsg (RawMessage) returns (Empty) {}
+
+  rpc ConsensusSendByteMsg (RawMessage) returns (Empty) {}
+}
+
+// Comments in 2025/2/13: The enum messageType has some issue.
+// Actually, the MessageType is only used in Request,
+// and the Request struct is only used in SendRequest, which is used when clients send their transactions.
+// So those messageType defined for consensus is not used, and should not have been defined here.
+// Instead, the message type for consensus should be defined in consensus package.
+enum MessageType {
+    BROADCAST = 0;
+    JOIN = 1; 
+    WRITE = 2;
+    WRITE_BATCH = 3;
+    RECONSTRUCT = 4;
+    TEST_HACSS = 5;
+    QC = 6;
+    QCREP = 7;
+    TIMEOUT = 8;
+    TQC = 9;
+    VIEWCHANGE = 10;
+    NEWVIEW = 11;
+    REC1 = 12;
+    ECHO1 = 13;
+    REC2 = 14;
+    ECHO2 = 15;
+};
+
+message RawMessage {
+  bytes msg = 1;
+  bool result = 2;
+}
+
+// Request with a request type and payload in bytes
+message Request {
+  MessageType type = 1;
+  bytes request = 2;
+  string version = 3;
+  int64 timestamp = 4;
+}
+
+// Empty response
+message Empty{
+}

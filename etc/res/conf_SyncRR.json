@@ -1,0 +1,40 @@
+{
+  "maxBatchSize": 1,
+  "maxTxSize": 250,
+  "verbose": true,
+  "evalMode": 0,
+  "recordVirtualTxInfo": false,
+  "thresholdMode": 1,
+  "evalInterval" : 10,
+  "cryptoOpt": 1,
+  "local": true,
+  "splitPorts": false,
+  "logOpt": 0,
+  "consensus" : 4,
+  "batchSize": 1,
+  "replicas": [
+    {
+      "id": "0",
+      "host": "localhost",
+      "port": "11000"
+    },
+    {
+      "id": "1",
+      "host": "localhost",
+      "port": "11001"
+    },
+    {
+      "id": "2",
+      "host": "localhost",
+      "port": "11002"
+    }
+  ],
+  "humbird1": {
+    "duration": 10,
+    "numOfMal": 1
+  },
+  "syncRR": {
+    "Delta:": 1000,
+    "numOfMal": 1
+  }
+}
