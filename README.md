@@ -12,8 +12,8 @@ An implementation of the rotating-leader version of Sync HotStuff is also availa
 
 A machine with the following minimum specifications is required:
 
-- Operating System: Ubuntu Server 22.04 LTS (amd64)
-- CPU: 4 cores
+- Operating System: Ubuntu Server 26.04 LTS (amd64)
+- CPU: 8 cores
 - Memory: 16 GB
 - Disk: 40 GB of free space (SSD recommended)
 
@@ -247,97 +247,60 @@ Finally, kill all servers and the client with the following commands:
 
 ## Evaluation
 
-This section gives local experiment examples for measuring the good-case latency of the synchronous protocols in the failure-free scenario. The provided script automates the full workflow: it copies the selected protocol configuration into `etc/conf.json`, starts the replicas, launches a client workload, waits for the specified duration, stops the processes, and then calls the Python parser to report the measured performance.
+After building, run one demo at a time from the repository root on Linux.
+Each script runs the two protocols in order on the same local ports and
+prints a one-line comparison at the end.
 
-All commands below should be executed from the project's root directory after building the project with `./scripts/build.sh`.
+| Command | Figure | Protocols in order | Metric | Default wait per run |
+| --- | --- | --- | --- | --- |
+| `bash scripts/run_experiment_1.sh` | 3 | HB1-Asym, SRR-ST | Good-case latency (ms) | 70 s |
+| `bash scripts/run_experiment_2.sh` | 6 | HB1-Asym, SRR-ST | Throughput (tx/s) | 90 s |
+| `bash scripts/run_experiment_3.sh` | 7 | HB1-Asym, SRR-ST | Average transaction latency (ms) | Up to 150 s |
+| `bash scripts/run_experiment_4.sh` | 8, 9 | HumBird2, DispersedSimplex | Good-case latency (ms) and consensus traffic (bytes) | 120 s |
 
-The experiment script is:
-
-```bash
-./scripts/exp_sync/run_exp_1.sh <protocol-option> <waiting-time-seconds>
-```
-
-The first argument selects the protocol:
-
-| Option | Protocol |
-| ------ | -------- |
-| `1` | HB1-Sym |
-| `2` | HB1-Asym |
-| `3` | SRR-original |
-| `4` | SRR-ST |
-
-The second argument controls how long the script waits before collecting the results. If the output reports missing logs or insufficient block heights, increase this value and rerun the experiment.
-
-The script runs 5 replicas and 1 client on the local machine. The evaluation logs are written under `../var/log/<replica-id>/<date>_Eva.log`, and `scripts/exp_sync/getPerformanceData.py` parses these logs to report throughput and latency.
-
-### Experiment 1: HB1-Sym
-
-Run:
+The optional first argument sets the wait in seconds after the client
+finishes. Increase it if a replica fails to reach the required height.
+For E3 the first argument is a timeout. The script checks once a second
+and stops each run as soon as replicas 0, 2 and 4 have recorded the target
+round. A timeout aborts the experiment without reporting a partial average.
+E3 also accepts a run count and a target round (defaults 3 and 1).
+For example, to run E3 ten times per protocol and sample the first round
+after warm-up, use
 
 ```bash
-./scripts/exp_sync/run_exp_1.sh 1 60
+bash scripts/run_experiment_3.sh 150 60 1
 ```
 
-This selects `experiments/failure_free/HB1-Sym/conf.json`, starts the 5 replicas, runs the client workload, and reports the measured throughput and latency after 60 seconds.
-
-### Experiment 2: HB1-Asym
-
-Run:
+E1–E3 use `client 100 1 5000 a 5`. E4 uses `client 100 1 500 a 5` with
+up to 100 transactions per block. The scripts print a separate temporary log
+directory for each protocol and leave the repository configuration intact.
+To repeat extraction, pass the matching configuration and printed log
+directory to the Python script, using the same arguments as the demo.
+For example, for HB1-Asym in E1, run
 
 ```bash
-./scripts/exp_sync/run_exp_1.sh 2 60
+python3 scripts/common/getPerformanceData.py experiments/failure_free/HB1-Asym/conf.json /path/to/var/log --start-height 9 --stop-height 50
 ```
 
-This selects `experiments/failure_free/HB1-Asym/conf.json`, starts the 5 replicas, runs the client workload, and reports the measured throughput and latency after 60 seconds.
+### Reading the results
 
-### Experiment 3: SRR-original
+E1–E3 start five replicas. In E2 and E3 the protocol simulates two failures
+with `leader-1h1m`, so the extractor uses replicas 0, 2 and 4. E4 starts
+16 replicas.
 
-Run:
+- **E1** reports mean block latency over heights 9–49.
+- **E2** averages replica throughput over heights 9–20. Each replica's rate
+  uses the total transactions divided by the time from the earliest proposal
+  to the latest finalization, including time lost to failed leaders.
+- **E3** uses consecutive leader seeds starting at 0. Starting at height 7
+  in each run, the extractor samples the first record of the target round,
+  including virtual transactions for skipped leaders. An odd slot starts a
+  Humbird-1 round. Each SyncRR epoch starts a round. The reported mean covers
+  all sampled replicas and runs.
+- **E4** reports mean block latency over heights 9–70 and sums the increase
+  in each replica's sent bytes from height 8 to height 70. These counters
+  measure consensus payloads, excluding transport overhead. Distinct slots
+  at the same height contribute separate latency samples.
 
-```bash
-./scripts/exp_sync/run_exp_1.sh 3 60
-```
-
-This selects `experiments/failure_free/SRR-original/conf.json`, starts the 5 replicas, runs the client workload, and reports the measured throughput and latency after 60 seconds.
-
-### Experiment 4: SRR-ST
-
-Run:
-
-```bash
-./scripts/exp_sync/run_exp_1.sh 4 60
-```
-
-This selects `experiments/failure_free/SRR-ST/conf.json`, starts the 5 replicas, runs the client workload, and reports the measured throughput and latency after 60 seconds.
-
-#### Expected output
-
-For each experiment, the script prints the selected protocol, the configuration file copied into `etc/conf.json`, the replica startup messages, the client invocation, and the final parsed performance data. The following output uses HB1-Sym as an example:
-
-```text
-Evaluating performance for HB1-Sym in the failure-free scenario
-
-[Configuration] modify the configuration file
-'./experiments/failure_free/HB1-Sym/conf.json' -> './etc/conf.json'
-
-[Start Server] start 5 servers
-start replica: ./server 0
-start replica: ./server 1
-...
-start replica: ./server 4
-...
-[Start Client] start the client.
-...
-Evaluation in progress... waiting 60 seconds.
-...
-[Kill Processes] kill all server and client
-...
-[Output] Print the performance data of the protocol
-n: 5
-...
-
-Final data: (throughput tx/s, latency ms): (999.99, 1003.51)
-throughput(tps):999.9863641528715, latency(ms):1003.5090909090909
-```
-
-The final line is the main result to record. In particular, `latency(ms)` is the reported good-case latency for the selected protocol in this local failure-free experiment. Exact numbers may vary depending on the machine and runtime load.
+These are single-machine demos with the supplied configurations. Results
+depend on machine load, network timing and, for E3, the sampled leaders.
