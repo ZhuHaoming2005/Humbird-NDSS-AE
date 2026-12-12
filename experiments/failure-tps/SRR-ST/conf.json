@@ -1,0 +1,62 @@
+{
+  "maxBatchSize": 1000,
+  "maxTxSize": 128,
+  "verbose": false,
+  "evalMode": 1,
+  "recordVirtualTxInfo": false,
+  "randomLeaderElection": false,
+  "leaderRandSeed": 0,
+  "consensus": 3,
+  "batchSize": 1,
+  "syncRR": {
+    "Delta": 500,
+    "numOfMal": 2,
+    "fwdProposal": false,
+    "immediateCommit": false,
+    "largeDelta": 2000,
+    "largeEpochCount": 1,
+    "syncPeriod": 10000,
+    "test": "leader-1h1m",
+    "faultRandSeed": 321
+  },
+  "replicas": [
+    {
+         "id": "0",
+         "host": "localhost",
+         "port": "11000"
+      },
+      {
+         "id": "1",
+         "host": "localhost",
+         "port": "11001"
+      },
+      {
+         "id": "2",
+         "host": "localhost",
+         "port": "11002"
+      },
+      {
+         "id": "3",
+         "host": "localhost",
+         "port": "11003"
+      },
+      {
+         "id": "4",
+         "host": "localhost",
+         "port": "11004"
+      }
+  ],
+  "sleepTimer": 50,
+  "clientTimer": 10000,
+  "broadcastTimer": 10000,
+  "tParameter": 0,
+  "thresholdMode": 1,
+  "evalInterval": 10,
+  "cryptoOpt": 1,
+  "local": true,
+  "maliciousNode": false,
+  "maliciousMode": 0,
+  "maliciousNID": "1,2",
+  "splitPorts": false,
+  "logOpt": 0
+}

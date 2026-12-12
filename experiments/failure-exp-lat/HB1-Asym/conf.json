@@ -3,21 +3,23 @@
   "maxTxSize": 128,
   "verbose": false,
   "evalMode": 1,
-  "recordVirtualTxInfo": false,
-  "randomLeaderElection": false,
+  "recordVirtualTxInfo": true,
+  "randomLeaderElection": true,
   "leaderRandSeed": 0,
-  "consensus": 3,
+  "consensus": 2,
   "batchSize": 1,
-  "syncRR": {
-    "Delta": 500,
-    "numOfMal": 2,
-    "fwdProposal": true,
-    "immediateCommit": false,
-    "largeDelta": 2000,
-    "largeEpochCount": 1,
+  "humbird1": {
+    "Delta1": 600,
+    "Delta2": 400,
+    "largeDelta1": 2000,
+    "largeDelta2": 2000,
+    "largeSlotCount": 1,
     "syncPeriod": 10000,
-    "test": "leader-allh",
-    "faultRandSeed": 321
+    "voteAtDelta": true,
+    "numOfMal": 2,
+    "test": "leader-1h1m",
+    "faultRandSeed": 321,
+    "optimizeFor1h1m": true
   },
   "replicas": [
     {
