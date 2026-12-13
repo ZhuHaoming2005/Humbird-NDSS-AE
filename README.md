@@ -247,60 +247,219 @@ Finally, kill all servers and the client with the following commands:
 
 ## Evaluation
 
-After building, run one demo at a time from the repository root on Linux.
-Each script runs the two protocols in order on the same local ports and
-prints a one-line comparison at the end.
+This section details the steps to reproduce the experiments presented in our paper. We provide scripts to automate the evaluation process. All commands should be executed from the project's root directory. We provide scaled-down experiments and implement evaluation on a single machine.
 
-| Command | Figure | Protocols in order | Metric | Default wait per run |
-| --- | --- | --- | --- | --- |
-| `bash scripts/run_experiment_1.sh` | 3 | HB1-Asym, SRR-ST | Good-case latency (ms) | 70 s |
-| `bash scripts/run_experiment_2.sh` | 6 | HB1-Asym, SRR-ST | Throughput (tx/s) | 90 s |
-| `bash scripts/run_experiment_3.sh` | 7 | HB1-Asym, SRR-ST | Average transaction latency (ms) | Up to 150 s |
-| `bash scripts/run_experiment_4.sh` | 8, 9 | HumBird2, DispersedSimplex | Good-case latency (ms) and consensus traffic (bytes) | 120 s |
+The evaluation consists of four main experiments, each designed to validate one or multiple key claims from our paper.
 
-The optional first argument sets the wait in seconds after the client
-finishes. Increase it if a replica fails to reach the required height.
-For E3 the first argument is a timeout. The script checks once a second
-and stops each run as soon as replicas 0, 2 and 4 have recorded the target
-round. A timeout aborts the experiment without reporting a partial average.
-E3 also accepts a run count and a target round (defaults 3 and 1).
-For example, to run E3 ten times per protocol and sample the first round
-after warm-up, use
+### Experiment 1: Good-Case Latency of Synchronous Protocols
+
+This experiment aims to reproduce the results shown in **Figure 3** of the paper, which evaluates the good-case latency of HumBird-1 and SyncRR under the failure-free scenario.
+
+This experiment runs 5 server replicas and 1 client process on the local machine. Detailed logs for each replica are stored in a `var` directory inside the temporary working directory created by the script (printed as `logs: <WORK_DIR>/var/log`). Specifically, the output log for replica N can be found in `<WORK_DIR>/var/log/N/date_Eva.log`.
+
+**Instructions**
+
+Run the following script from the project's root directory:
 
 ```bash
-bash scripts/run_experiment_3.sh 150 60 1
+./scripts/run_experiment_1.sh 90
 ```
 
-E1–E3 use `client 100 1 5000 a 5`. E4 uses `client 100 1 500 a 5` with
-up to 100 transactions per block. The scripts print a separate temporary log
-directory for each protocol and leave the repository configuration intact.
-To repeat extraction, pass the matching configuration and printed log
-directory to the Python script, using the same arguments as the demo.
-For example, for HB1-Asym in E1, run
+*   The optional argument sets the timeout after the client finishes (default `90` seconds per protocol). The script checks once per second and stops when all five replicas have recorded heights 10–60. Each active replica must also log a height above 60 to close the sample. Only heights 10–60 count toward the result. A timeout aborts the comparison.
+
+This script will:
+1.  Configure and start 5 local replicas for `HB1-Asym` (`experiments/failure_free/HB1-Asym/conf.json`), run the client workload, wait for all samples, and stop all processes.
+2.  Repeat the same procedure for `SRR-ST` (`experiments/failure_free/SRR-ST/conf.json`).
+3.  Extract and print the average good-case latency of both protocols using `scripts/common/getPerformanceData.py`.
+
+**Expected Outcome**
+
+The script will first display messages indicating it is setting up the configuration, starting the 5 server processes, and launching the client for each protocol. You will see output similar to this as the system runs:
+
+```
+===== Evaluate HB1-Asym =====
+[Configuration] ./experiments/failure_free/HB1-Asym, logs: /tmp/tmp.XXXXXX/var/log
+[Start Server] start 5 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+
+===== Evaluate SRR-ST =====
+[Configuration] ./experiments/failure_free/SRR-ST, logs: /tmp/tmp.YYYYYY/var/log
+[Start Server] start 5 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+```
+
+Once all samples are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the good-case latency comparison:
+
+```
+===== Result =====
+[E1] HB1-Asym: latency=<X> ms | SRR-ST: latency=<Y> ms
+```
+
+You should observe that `HB1-Asym` achieves a lower good-case latency than `SRR-ST`, which is consistent with **Figure 3** and **Table I** of the paper.
+
+> **Note:** Exact values may vary with hardware and system load. If a timeout occurs, re-run with a longer timeout (e.g., `./scripts/run_experiment_1.sh 120`).
+
+
+### Experiment 2: Throughput of Synchronous Protocols under Failures
+
+This experiment aims to reproduce the results shown in **Figure 6** of the paper, which evaluates the throughput of HumBird-1 and SyncRR under the high-failure scenario where the number of faulty replicas is ⌊(n-1)/2⌋ and only replicas with odd-numbered IDs become faulty.
+
+Following the same execution and logging setup as Experiment 1, this experiment runs 5 server replicas (with 2 simulated crash failures on odd-numbered replicas `1` and `3`) and 1 client process on the local machine, evaluating `HB1-Asym` (`experiments/failure-tps/HB1-Asym/conf.json`) and `SRR-ST` (`experiments/failure-tps/SRR-ST/conf.json`) over honest replicas `0`, `2`, and `4`.
+
+**Instructions**
+
+Run the following script from the project's root directory:
 
 ```bash
-python3 scripts/common/getPerformanceData.py experiments/failure_free/HB1-Asym/conf.json /path/to/var/log --start-height 9 --stop-height 50
+./scripts/run_experiment_2.sh 240
 ```
 
-### Reading the results
+*   The optional argument sets the per-protocol timeout in seconds (default: `240`). The script uses the same height 10–60 completion check as Experiment 1 on active replicas `0`, `2`, and `4`.
 
-E1–E3 start five replicas. In E2 and E3 the protocol simulates two failures
-with `leader-1h1m`, so the extractor uses replicas 0, 2 and 4. E4 starts
-16 replicas.
+This script will:
+1.  Configure and run `HB1-Asym` (`experiments/failure-tps/HB1-Asym/conf.json`) with 5 local replicas under two simulated failures.
+2.  Configure and run `SRR-ST` (`experiments/failure-tps/SRR-ST/conf.json`) under the same failure setting.
+3.  Extract and compare the average replica throughput of both protocols.
 
-- **E1** reports mean block latency over heights 9–49.
-- **E2** averages replica throughput over heights 9–20. Each replica's rate
-  uses the total transactions divided by the time from the earliest proposal
-  to the latest finalization, including time lost to failed leaders.
-- **E3** uses consecutive leader seeds starting at 0. Starting at height 7
-  in each run, the extractor samples the first record of the target round,
-  including virtual transactions for skipped leaders. An odd slot starts a
-  Humbird-1 round. Each SyncRR epoch starts a round. The reported mean covers
-  all sampled replicas and runs.
-- **E4** reports mean block latency over heights 9–70 and sums the increase
-  in each replica's sent bytes from height 8 to height 70. These counters
-  measure consensus payloads, excluding transport overhead. Distinct slots
-  at the same height contribute separate latency samples.
+**Expected Outcome**
 
-These are single-machine demos with the supplied configurations. Results
-depend on machine load, network timing and, for E3, the sampled leaders.
+The script will first display messages indicating it is setting up the configuration, starting the 5 server processes, and launching the client for each protocol. You will see output similar to this as the system runs:
+
+```
+===== Evaluate HB1-Asym =====
+[Configuration] ./experiments/failure-tps/HB1-Asym, logs: /tmp/tmp.XXXXXX/var/log
+[Start Server] start 5 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+
+===== Evaluate SRR-ST =====
+[Configuration] ./experiments/failure-tps/SRR-ST, logs: /tmp/tmp.YYYYYY/var/log
+[Start Server] start 5 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+```
+
+Once all samples are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the throughput comparison:
+
+```
+===== Result =====
+[E2] HB1-Asym: throughput=<X> tx/s | SRR-ST: throughput=<Y> tx/s
+```
+
+You should observe that `HB1-Asym` achieves higher throughput than `SRR-ST` under failures, which is consistent with **Figure 6** of the paper.
+
+> **Note:** If a timeout occurs, re-run with a longer timeout (e.g., `./scripts/run_experiment_2.sh 300`).
+
+
+### Experiment 3: Average Latency of Synchronous Protocols under Failures
+
+This experiment aims to reproduce the results shown in **Figure 7** of the paper, which evaluates the average latency of HumBird-1 and SyncRR under ⌊(n-1)/2⌋ failures with random leader election.
+
+Following the same failure and logging setup as Experiment 2, this experiment runs `HB1-Asym` (`experiments/failure-exp-lat/HB1-Asym/conf.json`) and `SRR-ST` (`experiments/failure-exp-lat/SRR-ST/conf.json`) across multiple repeated runs using consecutive leader seeds starting at `0`.
+
+**Instructions**
+
+Run the following script from the project's root directory:
+
+```bash
+./scripts/run_experiment_3.sh 150 60 1
+```
+
+*   The first argument sets the per-run timeout in seconds (default: `150`). 
+*   The second argument sets the number of repeated runs per protocol (default: `60`).
+*   The third argument sets the target round to sample starting from height 7 (default: `1`).
+
+This script will:
+1.  Configure and start 5 local replicas for `HB1-Asym` (`experiments/failure-exp-lat/HB1-Asym/conf.json`) for each consecutive leader seed, run the client workload, wait until active replicas `0`, `2`, and `4` record the target round, and stop all processes.
+2.  Repeat the same procedure for `SRR-ST` (`experiments/failure-exp-lat/SRR-ST/conf.json`).
+3.  Extract and compare the average latency of both protocols.
+
+**Expected Outcome**
+
+The script will first display messages indicating it is setting up the configuration, starting the 5 server processes, and launching the client for each run of both protocols. You will see output similar to this as the system runs:
+
+```
+===== Evaluate HB1-Asym =====
+[Configuration] ./experiments/failure-exp-lat/HB1-Asym, logs: /tmp/tmp.XXXXXX/var/log
+[Run] 1/60
+[Start Server] start 5 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+...
+
+===== Evaluate SRR-ST =====
+[Configuration] ./experiments/failure-exp-lat/SRR-ST, logs: /tmp/tmp.YYYYYY/var/log
+[Run] 1/60
+...
+```
+
+Once all runs are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the average latency comparison:
+
+```
+===== Result =====
+[E3] HB1-Asym: average latency=<X> ms | SRR-ST: average latency=<Y> ms
+```
+
+You should observe that `HB1-Asym` achieves a lower average latency than `SRR-ST`, which is consistent with **Figure 7** and **Table I** of the paper.
+
+> **Note:** Due to random leader election and limited run time, the average latency may not converge quickly, so a single execution may occasionally fail to reproduce the expected trend. If this happens, retry multiple times with fewer runs (e.g., `./scripts/run_experiment_3.sh 150 30 1`) or increase the run count (e.g., `./scripts/run_experiment_3.sh 150 120 1`).
+
+
+### Experiment 4: Good-Case Latency and Bandwidth Usage of Partially Synchronous Protocols
+
+This experiment aims to reproduce the results shown in **Figure 8** and **Figure 9** of the paper, which evaluate the good-case latency and bandwidth usage of HumBird-2 and DispersedSimplex under the failure-free scenario.
+
+Following the same execution and logging setup as Experiment 1, this experiment runs 16 server replicas and 1 client process on the local machine for `HumBird2` (`experiments/failure_free/HumBird2/conf.json`) and `DispersedSimplex` (`experiments/failure_free/DispersedSimplex/conf.json`).
+
+**Instructions**
+
+Run the following script from the project's root directory:
+
+```bash
+./scripts/run_experiment_4.sh 110
+```
+
+*   The optional argument sets the per-protocol timeout in seconds (default: `110`). 
+
+This script will:
+1.  Configure and run `HumBird2` (`experiments/failure_free/HumBird2/conf.json`) with 16 local replicas.
+2.  Configure and run `DispersedSimplex` (`experiments/failure_free/DispersedSimplex/conf.json`) with 16 local replicas.
+3.  Extract and compare both the good-case latency and total consensus bytes sent for both protocols.
+
+**Expected Outcome**
+
+The script will first display messages indicating it is setting up the configuration, starting the 16 server processes, and launching the client for each protocol. You will see output similar to this as the system runs:
+
+```
+===== Evaluate HumBird2 =====
+[Configuration] ./experiments/failure_free/HumBird2, logs: /tmp/tmp.XXXXXX/var/log
+[Start Server] start 16 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+
+===== Evaluate DispersedSimplex =====
+[Configuration] ./experiments/failure_free/DispersedSimplex, logs: /tmp/tmp.YYYYYY/var/log
+[Start Server] start 16 replicas
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+```
+
+Once all samples are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the good-case latency and bandwidth usage comparison:
+
+```
+===== Result =====
+[E4] HumBird2: latency=<X> ms, sent=<B1> bytes | DispersedSimplex: latency=<Y> ms, sent=<B2> bytes
+```
+
+You should observe that `HumBird2` achieves lower consensus bandwidth usage (`sent` bytes) and lower good-case latency than `DispersedSimplex`, which is consistent with **Figure 8** and **Figure 9** of the paper.
+
+> **Note:** If a timeout occurs, increase the timeout (e.g., `./scripts/run_experiment_4.sh 150`). We use 16 replicas by default for a clearer comparison; if hardware-constrained, you may reduce the replica count (keeping `n = 3f + 1`) in `conf.json` and `scripts/run_experiment_4.sh`.
