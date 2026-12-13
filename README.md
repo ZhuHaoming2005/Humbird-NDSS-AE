@@ -262,10 +262,10 @@ This experiment runs 5 server replicas and 1 client process on the local machine
 Run the following script from the project's root directory:
 
 ```bash
-./scripts/run_experiment_1.sh 90
+./scripts/run_experiment_1.sh 75
 ```
 
-*   The optional argument sets the timeout after the client finishes (default `90` seconds per protocol). The script checks once per second and stops when all five replicas have recorded heights 10–60. Each active replica must also log a height above 60 to close the sample. Only heights 10–60 count toward the result. A timeout aborts the comparison.
+*   The optional argument sets the timeout per attempt (default `75` seconds). The script checks once per second until all five replicas have recorded heights 10–40 and at least one higher block. Only heights 10–40 count toward the result.
 
 This script will:
 1.  Configure and start 5 local replicas for `HB1-Asym` (`experiments/failure_free/HB1-Asym/conf.json`), run the client workload, wait for all samples, and stop all processes.
@@ -301,7 +301,7 @@ Once all samples are ready, the script will terminate all processes and calculat
 
 You should observe that `HB1-Asym` achieves a lower good-case latency than `SRR-ST`, which is consistent with **Figure 3** and **Table I** of the paper.
 
-> **Note:** Exact values may vary with hardware and system load. If a timeout occurs, re-run with a longer timeout (e.g., `./scripts/run_experiment_1.sh 120`).
+> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try `./scripts/run_experiment_1.sh 120`.
 
 
 ### Experiment 2: Throughput of Synchronous Protocols under Failures
@@ -315,10 +315,10 @@ Following the same execution and logging setup as Experiment 1, this experiment 
 Run the following script from the project's root directory:
 
 ```bash
-./scripts/run_experiment_2.sh 240
+./scripts/run_experiment_2.sh 180
 ```
 
-*   The optional argument sets the per-protocol timeout in seconds (default: `240`). The script uses the same height 10–60 completion check as Experiment 1 on active replicas `0`, `2`, and `4`.
+*   The optional argument sets the timeout per attempt (default `180` seconds). The script uses the same height 10–40 completion check as Experiment 1 on active replicas `0`, `2`, and `4`.
 
 This script will:
 1.  Configure and run `HB1-Asym` (`experiments/failure-tps/HB1-Asym/conf.json`) with 5 local replicas under two simulated failures.
@@ -354,7 +354,7 @@ Once all samples are ready, the script will terminate all processes and calculat
 
 You should observe that `HB1-Asym` achieves higher throughput than `SRR-ST` under failures, which is consistent with **Figure 6** of the paper.
 
-> **Note:** If a timeout occurs, re-run with a longer timeout (e.g., `./scripts/run_experiment_2.sh 300`).
+> **Note:** If all three attempts time out, try `./scripts/run_experiment_2.sh 300`.
 
 
 ### Experiment 3: Average Latency of Synchronous Protocols under Failures
@@ -371,7 +371,7 @@ Run the following script from the project's root directory:
 ./scripts/run_experiment_3.sh 150 60 1
 ```
 
-*   The first argument sets the per-run timeout in seconds (default: `150`). 
+*   The first argument sets the timeout per attempt (default `150` seconds).
 *   The second argument sets the number of repeated runs per protocol (default: `60`).
 *   The third argument sets the target round to sample starting from height 7 (default: `1`).
 
@@ -386,7 +386,7 @@ The script will first display messages indicating it is setting up the configura
 
 ```
 ===== Evaluate HB1-Asym =====
-[Configuration] ./experiments/failure-exp-lat/HB1-Asym, logs: /tmp/tmp.XXXXXX/var/log
+[Configuration] ./experiments/failure-exp-lat/HB1-Asym, logs: /tmp/tmp.XXXXXX/results
 [Run] 1/60
 [Start Server] start 5 replicas
 [Start Client] send the workload
@@ -395,7 +395,7 @@ The script will first display messages indicating it is setting up the configura
 ...
 
 ===== Evaluate SRR-ST =====
-[Configuration] ./experiments/failure-exp-lat/SRR-ST, logs: /tmp/tmp.YYYYYY/var/log
+[Configuration] ./experiments/failure-exp-lat/SRR-ST, logs: /tmp/tmp.YYYYYY/results
 [Run] 1/60
 ...
 ```
@@ -423,10 +423,10 @@ Following the same execution and logging setup as Experiment 1, this experiment 
 Run the following script from the project's root directory:
 
 ```bash
-./scripts/run_experiment_4.sh 110
+./scripts/run_experiment_4.sh 90
 ```
 
-*   The optional argument sets the per-protocol timeout in seconds (default: `110`). 
+*   The optional argument sets the timeout per attempt (default `90` seconds).
 
 This script will:
 1.  Configure and run `HumBird2` (`experiments/failure_free/HumBird2/conf.json`) with 16 local replicas.
@@ -462,4 +462,4 @@ Once all samples are ready, the script will terminate all processes and calculat
 
 You should observe that `HumBird2` achieves lower consensus bandwidth usage (`sent` bytes) and lower good-case latency than `DispersedSimplex`, which is consistent with **Figure 8** and **Figure 9** of the paper.
 
-> **Note:** If a timeout occurs, increase the timeout (e.g., `./scripts/run_experiment_4.sh 150`). We use 16 replicas by default for a clearer comparison; if hardware-constrained, you may reduce the replica count (keeping `n = 3f + 1`) in `conf.json` and `scripts/run_experiment_4.sh`.
+> **Note:** If all three attempts time out, try `./scripts/run_experiment_4.sh 150`. We use 16 replicas by default for a clearer comparison. If hardware is limited, you may reduce the replica count (keeping `n = 3f + 1`) in `conf.json` and `scripts/run_experiment_4.sh`.
