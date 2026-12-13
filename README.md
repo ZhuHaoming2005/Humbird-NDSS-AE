@@ -41,11 +41,15 @@ The installation process is divided into two main steps: installing the Go progr
 This project requires Go version `1.19.4` or a higher version.
 
 1.  **Download the Go binary archive.**
-    You can download it from the official Go website.
+    You can download it from the official Go website. If you are in a region with slow access (like mainland China), a mirror is provided.
 
     *   **Official Link:**
         ```bash
         wget https://go.dev/dl/go1.19.4.linux-amd64.tar.gz
+        ```
+    *   **Aliyun Mirror (for users in Mainland China):**
+        ```bash
+        wget https://mirrors.aliyun.com/golang/go1.19.4.linux-amd64.tar.gz
         ```
 
 2.  **Extract the archive.**
@@ -61,16 +65,16 @@ This project requires Go version `1.19.4` or a higher version.
     # Example 1: System-wide installation (requires sudo)
     sudo tar -C /usr/local -xzf go1.19.4.linux-amd64.tar.gz
 
-    
+
     # Example 2: User-level installation in your home directory (~)
     tar -C ~ -xzf go1.19.4.linux-amd64.tar.gz
     ```
 
-4.  **Add Go to your PATH.**
+3.  **Add Go to your PATH.**
     This is a **critical step** so that your terminal can find the `go` command.
 
     ```bash
-    # Replace [your directory] with the directory where you installed Go. 
+    # Replace [your directory] with the directory where you installed Go.
     echo 'export PATH=[your directory]/go/bin:$PATH' >> ~/.bashrc
     ```
     Two examples:
@@ -94,23 +98,33 @@ This project requires Go version `1.19.4` or a higher version.
 
 ### Step 2: Clone and Build the Project
 
-Now that Go is installed, you can download the repository and compile the source code.
+Now that Go is installed, you can clone the repository and compile the source code.
 
-1.  **Download the repository.**
+1.  **Clone the repository into a directory named `Humbird`.**
 
 2.  **Navigate into the project directory.**
     ```bash
-    cd Humbird
+    cd Humbird-NDSS-AE
     ```
 
-2.  **Run the build script.**
-    
-    This script will automatically download all required dependencies from the internet before compiling.
-    ```bash
-    ./scripts/build.sh
-    ```
+3.  **Run the build script.**
+    This repository provides two build scripts. Choose one based on your needs.
 
-After a successful build, you will find the executables (`server`, `client`, `ecdsagen`) in the root directory of the project.
+    *   **Option A: Online Build**
+        This script will automatically download all required dependencies from the internet before compiling.
+        ```bash
+        ./scripts/build.sh
+        ```
+
+    *   **Option B: Offline Build**
+        This script uses the dependencies already included in the `vendor/` directory within the repository. If you are transferring the project to an offline machine, include the entire `vendor/` directory. No internet connection is required for compilation.
+        ```bash
+        ./scripts/build_offline.sh
+        ```
+
+We **recommend** using the offline build to ensure a smooth and reliable compilation process.
+
+After a successful build, you will find the executables (`server`, `client`, `ecdsagen`) in the root directory of the project. Both scripts run `./ecdsagen 0 100`, overwriting any existing experiment keys for IDs 0 through 100 under `etc/key/`.
 
 ## Usage
 

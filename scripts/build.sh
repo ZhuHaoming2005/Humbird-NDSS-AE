@@ -1,51 +1,31 @@
 #!/bin/bash
+set -euo pipefail
 
-# A script to set up the Go environment, build all executables,
-# and prepare them for running.
+cd "$(dirname "$0")/.."
+export GO111MODULE=on GOWORK=off
 
-# Exit immediately if a command exits with a non-zero status.
-set -e
+case "${1:-}" in
+    --offline)
+        export GOPROXY=off GOTOOLCHAIN=local
+        mode=vendor
+        echo "Building offline from vendor/"
+        ;;
+    "")
+        mode=readonly
+        echo "Downloading Go module dependencies..."
+        go mod download
+        ;;
+    *)
+        echo "Usage: $0 [--offline]" >&2
+        exit 2
+        ;;
+esac
 
-# --- Environment Setup ---
+for name in ecdsagen server client; do
+    echo "Building $name..."
+    go build -mod="$mode" -o "./$name" "./src/main/$name.go"
+done
 
-echo "INFO: Setting Go environment variables..."
-# This command only needs to be run once, but it's safe to run multiple times.
-go env -w GO111MODULE=on
-
-echo "INFO: Downloading Go module dependencies..."
-# This will be silent if dependencies are already downloaded.
-go mod download
-
-
-# --- Build Executables ---
-
-# Note: We are building from the project root directory.
-# The paths to the main packages are specified relative to the root.
-# The output (-o) files will be placed in the current (root) directory.
-
-echo "INFO: Building 'ecdsagen' executable..."
-go build -o ./ecdsagen ./src/main/ecdsagen.go
-chmod +x ./ecdsagen
-echo "SUCCESS: 'ecdsagen' built and made executable."
-
-
-# We can run it here or the user can run it manually later.
-echo "INFO: Running ecdsagen to generate keys..."
+echo "Generating experiment keys for IDs 0 through 100..."
 ./ecdsagen 0 100
-
-echo "INFO: Building 'server' executable..."
-go build -o ./server ./src/main/server.go
-chmod +x ./server
-echo "SUCCESS: 'server' built and made executable."
-
-echo "INFO: Building 'client' executable..."
-go build -o ./client ./src/main/client.go
-chmod +x ./client
-echo "SUCCESS: 'client' built and made executable."
-
-
-echo ""
-echo "-------------------------------------"
-echo "ALL BUILDS COMPLETED SUCCESSFULLY!"
-echo "Executables (ecdsagen, server, client) are now in the project root directory."
-echo "-------------------------------------"
+echo "Build complete: ecdsagen, server, client"
