@@ -21,7 +21,7 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     echo
     echo "===== Evaluate $PROTOCOL ====="
 
-    # prepare work directory
+    # Prepare work directory
     EXPERIMENT_DIR="./experiments/failure-exp-lat/$PROTOCOL"
     WORK_DIR=$(mktemp -d)
     echo "[Configuration] $EXPERIMENT_DIR, logs: $WORK_DIR/var/log"
@@ -29,17 +29,21 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     cp ./server ./client "$WORK_DIR/bin/"
     ln -s "$PWD/etc/key" "$WORK_DIR/bin/etc/key"
 
-    # use a different leader seed for each run
-    for ((run=1; run <= RUNS; run++)); do
+    EXTRACT=(
+        python3 ./scripts/common/getPerformanceData.py "$EXPERIMENT_DIR/conf.json" "$WORK_DIR/var/log"
+        --target-round "$TARGET_ROUND"
+    )
+
+    # Use a different leader seed for each run
+    for ((run = 1; run <= RUNS; run++)); do
         echo "[Run] $run/$RUNS"
         sed -E "s/(\"leaderRandSeed\" *: *)[0-9]+/\1$((run - 1))/" \
             "$EXPERIMENT_DIR/conf.json" > "$WORK_DIR/bin/etc/conf.json"
 
-        # start 5 servers
         echo "[Start Server] start 5 replicas"
         PIDS=()
         trap 'kill "${PIDS[@]}" 2>/dev/null || true' EXIT
-        for ((i=0; i < 5; i++)); do
+        for ((i = 0; i < 5; i++)); do
             "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1 &
             PIDS+=($!)
         done
@@ -49,11 +53,9 @@ for PROTOCOL in HB1-Asym SRR-ST; do
         echo "[Start Client] send the workload"
         "$WORK_DIR/bin/client" 100 1 5000 a 5 >> "$WORK_DIR/client.log" 2>&1
 
-        # wait for the target round on all active replicas
         echo "[Run] Evaluation in progress..."
         START=$SECONDS
-        until python3 ./scripts/common/getPerformanceData.py "$EXPERIMENT_DIR/conf.json" "$WORK_DIR/var/log" \
-            --check --runs "$run" --target-round "$TARGET_ROUND"; do
+        until "${EXTRACT[@]}" --check --runs "$run"; do
             STATUS=$?
             if [ "$STATUS" -ne 1 ]; then exit "$STATUS"; fi
             if ((SECONDS - START >= TIMEOUT)); then
@@ -71,9 +73,8 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     unlink "$WORK_DIR/bin/server"
     unlink "$WORK_DIR/bin/client"
 
-    # collect results
-    RESULT=$(python3 ./scripts/common/getPerformanceData.py "$EXPERIMENT_DIR/conf.json" "$WORK_DIR/var/log" \
-        --runs "$RUNS" --target-round "$TARGET_ROUND")
+    # Collect results
+    RESULT=$("${EXTRACT[@]}" --runs "$RUNS")
     RESULTS+=("$RESULT")
 done
 

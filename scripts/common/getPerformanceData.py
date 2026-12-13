@@ -3,8 +3,6 @@ import argparse
 import json
 import re
 import sys
-import time
-import traceback
 from pathlib import Path
 
 
@@ -41,19 +39,22 @@ _COMMUNICATION_KEYS = (
 
 
 def _resolve_logs(log_dir, node_ids, date=None):
-    """Use the only log date in an isolated run, or today's date if several exist."""
-    if not date:
-        names = {path.name for path in log_dir.glob("*/*_Eva.log")}
-        filename = names.pop() if len(names) == 1 else time.strftime("%Y%m%d_Eva.log")
-    else:
-        filename = f"{date}_Eva.log"
-    return {node: log_dir / str(node) / filename for node in node_ids}
+    """Read each replica's daily logs in chronological order."""
+    logs = {}
+    for node in node_ids:
+        directory = log_dir / str(node)
+        if date:
+            path = directory / f"{date}_Eva.log"
+            logs[node] = [path] if path.is_file() else []
+        else:
+            logs[node] = sorted(directory.glob("????????_Eva.log"))
+    return logs
 
 
 def _print_performance(protocol, metric, throughput, latency, sent, invalid_nodes):
     if metric == "traffic":
         if invalid_nodes:
-            print(f"Missing communication data for replicas {invalid_nodes}", file=sys.stderr)
+            raise ValueError(f"Missing communication data for replicas {invalid_nodes}")
         print(f"{protocol}: latency={latency:.2f} ms, sent={sent:,} bytes")
     elif metric == "throughput":
         print(f"{protocol}: throughput={throughput:.2f} tx/s")
@@ -63,7 +64,7 @@ def _print_performance(protocol, metric, throughput, latency, sent, invalid_node
 
 def _print_latency(protocol, latency, samples, expected):
     if expected and samples != expected:
-        print(f"{protocol}: found {samples} of {expected} samples", file=sys.stderr)
+        raise ValueError(f"{protocol}: found {samples} of {expected} samples")
     print(f"{protocol}: average latency={latency:.2f} ms")
 
 
@@ -93,6 +94,19 @@ def _parse_codebase_performance_line(line):
     return result
 
 
+def _records(paths):
+    for path in paths:
+        with path.open(encoding="utf8") as file:
+            for number, line in enumerate(file, 1):
+                if not line.endswith("\n"):
+                    break  # The replica may still be writing this record.
+                record = _parse_codebase_performance_line(line)
+                if record:
+                    yield record
+                elif "[Performance]" in line:
+                    raise ValueError(f"Invalid performance record in {path} at line {number}")
+
+
 def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, metric):
     """Compute per-replica throughput, block latency and consecutive proposal intervals."""
     latencys = []
@@ -103,42 +117,19 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
     system_communication = {key: 0 for key in _COMMUNICATION_KEYS}
     valid_communication_nodes = []
 
-    for ID, filename in logs.items():
-        if not filename.exists():
-            print(f"Missing log: {filename}", file=sys.stderr)
-
-            return 0.0, 0.0, 0.0
-
+    for ID, paths in logs.items():
         try:
-            with open(filename, "r", encoding="utf8") as file:
-                blocks = []
-                baseline_communication = None
-                lastHeight = 0
-                while True:
-                    line = file.readline()
-                    if line == "":
-                        if lastHeight == 0:
-                            print(f"Replica {ID}: no records", file=sys.stderr)
-                        # print(f"Replica {ID}: last height {lastHeight}")
-                        break
-
-                    parsed_block = _parse_codebase_performance_line(line)
-                    if not parsed_block:
-                        continue
-
-                    slot = parsed_block["slot"]
-                    height = parsed_block["height"]
-                    txnum = parsed_block["tx_count"]
-                    lastHeight = height
-
-                    if height == startHeight - 1:
-                        baseline_communication = parsed_block["communication"]
-                    if height < startHeight:
-                        continue
-                    if (option != "dz" and txnum == 0) or height >= stopHeight:
-                        break
-
-                    blocks.append(parsed_block)
+            blocks = []
+            baseline_communication = None
+            for parsed_block in _records(paths):
+                height = parsed_block["height"]
+                if height == startHeight - 1:
+                    baseline_communication = parsed_block["communication"]
+                if height < startHeight:
+                    continue
+                if (option != "dz" and parsed_block["tx_count"] == 0) or height >= stopHeight:
+                    break
+                blocks.append(parsed_block)
 
             blocks.sort(key=lambda block: block["height"])
 
@@ -228,9 +219,8 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
             m_latency = sum(latencys) / len(latencys) if latencys else 0.0
             m_interval = sum(proposed_intervals) / len(proposed_intervals) if proposed_intervals else 0.0
 
-        except Exception as e:
-            print(e, file=sys.stderr)
-            traceback.print_exc()
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"Replica {ID}: {exc}") from exc
 
     m_throughput = sum(throughputs) / len(throughputs) if throughputs else 0.0
     m_latency = sum(latencys) / len(latencys) if latencys else 0.0
@@ -244,29 +234,51 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
     return m_throughput, m_latency, m_interval
 
 
+def _heights_ready(logs, start, stop, traffic):
+    """Require the full sample and, for E4, valid cumulative counters."""
+    first = start - 1 if traffic and start > 1 else start
+    for node, paths in logs.items():
+        heights = set()
+        previous = None
+        for record in _records(paths):
+            height = record["height"]
+            if height >= stop:
+                break
+            if height < first:
+                continue
+            if height >= start and not record["tx_count"]:
+                raise ValueError(f"Replica {node}: empty block at height {height}")
+            if traffic:
+                counters = record["communication"]
+                if not counters or (previous and any(counters[k] < previous[k] for k in counters)):
+                    raise ValueError(f"Replica {node}: invalid traffic counters at height {height}")
+                previous = counters
+            heights.add(height)
+        else:
+            # Another slot can still finalize at the last sampled height.
+            return False
+        if len(heights) != stop - first:
+            return False
+    return True
+
+
 def _samples_ready(logs, consensus, runs, target_round):
     """Check each replica and run separately, including virtual transactions."""
-    for filename in logs:
-        if not filename.exists():
-            return False
+    for paths in logs:
         rounds = []
-        with filename.open(encoding="utf8") as file:
-            for line in file:
-                if not line.endswith("\n"):
-                    break  # The replica may still be writing the last record.
-                record = _parse_codebase_performance_line(line)
-                if not record:
-                    if "[Performance]" in line:
-                        raise ValueError(f"Invalid performance record in {filename}")
-                    continue
-                if record["height"] == 1:
-                    rounds.append(set())
-                if not rounds or record["height"] < 7:
-                    continue
-                slot = record["slot"]
-                if consensus != 2 or slot % 2 == 1:
-                    rounds[-1].add(slot)
-        if len(rounds) != runs or any(len(slots) < target_round for slots in rounds):
+        for record in _records(paths):
+            if record["height"] == 1:
+                rounds.append(set())
+            if not rounds:
+                raise ValueError(f"Missing initial height 1 in {paths[0]}")
+            if record["height"] < 7:
+                continue
+            slot = record["slot"]
+            if consensus != 2 or slot % 2 == 1:
+                rounds[-1].add(slot)
+        if runs is None:
+            runs = len(rounds)
+        if not rounds or len(rounds) != runs or any(len(slots) < target_round for slots in rounds):
             return False
     return True
 
@@ -277,18 +289,13 @@ def getExpectedLatency(targetR, consensus, *, logs, protocol, expected_samples=N
     all_latencys = []
     slot_latencies = {}
 
-    for ID, filename in logs.items():
-        if not filename.exists():
-            print(f"Replica {ID}: missing log {filename}", file=sys.stderr)
+    for ID, paths in logs.items():
+        if not paths:
+            print(f"Replica {ID}: missing log", file=sys.stderr)
             continue
 
         try:
-            all_records = []
-            with open(filename, "r", encoding="utf8") as file:
-                for line in file:
-                    parsed = _parse_codebase_performance_line(line)
-                    if parsed:
-                        all_records.append(parsed)
+            all_records = list(_records(paths))
 
             if not all_records:
                 print(f"Replica {ID}: empty log", file=sys.stderr)
@@ -361,9 +368,8 @@ def getExpectedLatency(targetR, consensus, *, logs, protocol, expected_samples=N
 
             m_latency = sum(all_latencys) / len(all_latencys) if all_latencys else 0.0
 
-        except Exception as e:
-            print(e, file=sys.stderr)
-            traceback.print_exc()
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ValueError(f"Replica {ID}: {exc}") from exc
 
     m_latency = sum(all_latencys) / len(all_latencys) if all_latencys else 0.0
 
@@ -376,10 +382,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
     parser.add_argument("log_dir", type=Path)
-    parser.add_argument("--start-height", type=int, default=9)
+    parser.add_argument("--start-height", type=int, default=10)
     parser.add_argument("--stop-height", type=int, help="exclusive upper bound")
     parser.add_argument("--runs", type=int)
-    parser.add_argument("--check", action="store_true", help="E3: exit 0 when ready, 1 while waiting, 2 on error")
+    parser.add_argument("--check", action="store_true", help="exit 0 when ready, 1 while waiting, 2 on error")
     parser.add_argument("--target-round", type=int, default=1)
     parser.add_argument("--date", help="YYYYMMDD for a directory containing multiple dates")
     args = parser.parse_args()
@@ -394,19 +400,28 @@ def main():
     # In the supplied 2f+1 configurations, odd replicas simulate crashes.
     active = [node for node in replicas if node % 2 == 0] if failures else replicas
     logs = _resolve_logs(args.log_dir, active, args.date)
-    if args.check:
-        if not config["recordVirtualTxInfo"] or not active:
-            parser.error("--check requires an E3 configuration with active replicas")
-        if not args.runs or args.runs < 1 or args.target_round < 1:
-            parser.error("--check requires positive --runs and --target-round")
-        ready = _samples_ready(logs.values(), consensus, args.runs, args.target_round)
-        sys.exit(0 if ready else 1)
-    if not any(path.exists() for path in logs.values()):
-        parser.error(f"No matching Eva logs in {args.log_dir}")
-
+    if not active:
+        parser.error("No active replicas")
     if config["recordVirtualTxInfo"]:
+        if args.check and args.runs is None:
+            parser.error("--check requires --runs for E3")
         if args.target_round < 1 or (args.runs is not None and args.runs < 1):
             parser.error("round and run counts must be positive")
+        ready = _samples_ready(logs.values(), consensus, args.runs, args.target_round)
+    else:
+        if args.stop_height is None or not 1 <= args.start_height < args.stop_height:
+            parser.error("specify --stop-height greater than --start-height")
+        metric = "throughput" if failures else "latency"
+        if consensus in (4, 5):
+            metric = "traffic"
+        ready = _heights_ready(logs, args.start_height, args.stop_height, metric == "traffic")
+
+    if args.check:
+        sys.exit(0 if ready else 1)
+    if not ready:
+        raise ValueError(f"Incomplete sample in {args.log_dir} for the requested range or runs")
+
+    if config["recordVirtualTxInfo"]:
         expected = args.runs * len(active) if args.runs else None
         getExpectedLatency(
             args.target_round, consensus,
@@ -414,14 +429,6 @@ def main():
         )
         return
 
-    if args.stop_height is None or not 1 <= args.start_height < args.stop_height:
-        parser.error("specify --stop-height greater than --start-height")
-    if not all(path.exists() for path in logs.values()):
-        parser.error("Missing replica logs for the selected date")
-
-    metric = "throughput" if failures else "latency"
-    if consensus in (4, 5):
-        metric = "traffic"
     processCodebaseData(
         args.start_height, args.stop_height,
         logs=logs, protocol=protocol, metric=metric,

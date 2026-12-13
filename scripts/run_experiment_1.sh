@@ -3,10 +3,11 @@
 set -e
 cd "$(dirname "$0")/.."
 
-# set running time
-SLEEP_TIME=${1:-70}
-if [ "$#" -gt 1 ] || [[ ! $SLEEP_TIME =~ ^[1-9][0-9]*$ ]]; then
-    echo "Usage: $0 [waiting time in seconds]"
+# Timeout per run (seconds)
+TIMEOUT=${1:-90}
+
+if [ "$#" -gt 1 ] || [[ ! $TIMEOUT =~ ^[1-9][0-9]*$ ]]; then
+    echo "Usage: $0 [timeout in seconds]"
     exit 1
 fi
 
@@ -15,7 +16,7 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     echo
     echo "===== Evaluate $PROTOCOL ====="
 
-    # prepare work directory
+    # Prepare work directory
     EXPERIMENT_DIR="./experiments/failure_free/$PROTOCOL"
     WORK_DIR=$(mktemp -d)
     echo "[Configuration] $EXPERIMENT_DIR, logs: $WORK_DIR/var/log"
@@ -24,11 +25,15 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     ln -s "$PWD/etc/key" "$WORK_DIR/bin/etc/key"
     cp "$EXPERIMENT_DIR/conf.json" "$WORK_DIR/bin/etc/conf.json"
 
-    # start 5 servers
+    EXTRACT=(
+        python3 ./scripts/common/getPerformanceData.py "$EXPERIMENT_DIR/conf.json" "$WORK_DIR/var/log"
+        --start-height 10 --stop-height 61
+    )
+
     echo "[Start Server] start 5 replicas"
     PIDS=()
     trap 'kill "${PIDS[@]}" 2>/dev/null || true' EXIT
-    for ((i=0; i < 5; i++)); do
+    for ((i = 0; i < 5; i++)); do
         "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1 &
         PIDS+=($!)
     done
@@ -39,7 +44,16 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     "$WORK_DIR/bin/client" 100 1 5000 a 5 >> "$WORK_DIR/client.log" 2>&1
 
     echo "[Run] Evaluation in progress..."
-    sleep "$SLEEP_TIME"
+    START=$SECONDS
+    until "${EXTRACT[@]}" --check; do
+        STATUS=$?
+        if [ "$STATUS" -ne 1 ]; then exit "$STATUS"; fi
+        if ((SECONDS - START >= TIMEOUT)); then
+            echo "[Error] $PROTOCOL: incomplete sample after ${TIMEOUT}s" >&2
+            exit 1
+        fi
+        sleep 1
+    done
 
     echo "[Stop] stop the replicas"
     kill "${PIDS[@]}"
@@ -48,9 +62,8 @@ for PROTOCOL in HB1-Asym SRR-ST; do
     unlink "$WORK_DIR/bin/server"
     unlink "$WORK_DIR/bin/client"
 
-    # collect results
-    RESULT=$(python3 ./scripts/common/getPerformanceData.py "$EXPERIMENT_DIR/conf.json" "$WORK_DIR/var/log" \
-        --start-height 9 --stop-height 50)
+    # Collect results
+    RESULT=$("${EXTRACT[@]}")
     RESULTS+=("$RESULT")
 done
 
