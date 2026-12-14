@@ -3,9 +3,9 @@ etc/key/
 .vscode/
 .idea/
 *.log
-./server
-./client
-ecdsagen
+/server
+/client
+/ecdsagen
 *.tmp
 .DS_Store
 __pycache__/
