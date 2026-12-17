@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 
+# Map numeric consensus IDs in conf.json to their protocol config keys.
 PROTOCOL_KEYS = {
     2: "humbird1",
     3: "syncRR",
@@ -13,6 +14,7 @@ PROTOCOL_KEYS = {
     5: "simplex",
 }
 
+# Match per-block performance log entries (slot/view/epoch, height, timestamps, tx count, latency).
 _CODEBASE_PERFORMANCE_PATTERN = re.compile(
     r"(?:epoch/slot|view/slot|epoch|view|slot)\s+(\d+)\s*,\s*height\s+(\d+)"
     r".*?at time\s+(-?\d+)"
@@ -22,7 +24,7 @@ _CODEBASE_PERFORMANCE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-# Counters are cumulative snapshots taken at finalization.
+# Match cumulative network traffic snapshots recorded at block finalization (used by E4).
 _COMMUNICATION_PATTERN = re.compile(
     r"sent_bytes=(\d+)\s+"
     r"received_bytes=(\d+)\s+"
@@ -30,6 +32,7 @@ _COMMUNICATION_PATTERN = re.compile(
     r"received_messages=(\d+)"
 )
 
+# Field names corresponding to the capture groups in _COMMUNICATION_PATTERN.
 _COMMUNICATION_KEYS = (
     "sent_bytes",
     "received_bytes",
@@ -39,7 +42,7 @@ _COMMUNICATION_KEYS = (
 
 
 def _resolve_logs(log_dir, node_ids, date=None):
-    """Read each replica's daily logs in chronological order."""
+    """Locate each active replica's daily *_Eva.log files in chronological order."""
     logs = {}
     for node in node_ids:
         directory = log_dir / str(node)
@@ -52,6 +55,7 @@ def _resolve_logs(log_dir, node_ids, date=None):
 
 
 def _print_performance(protocol, metric, throughput, latency, sent, invalid_nodes):
+    """Format and print the E1/E2/E4 summary line for the requested metric."""
     if metric == "traffic":
         if invalid_nodes:
             raise ValueError(f"Missing communication data for replicas {invalid_nodes}")
@@ -63,13 +67,14 @@ def _print_performance(protocol, metric, throughput, latency, sent, invalid_node
 
 
 def _print_latency(protocol, latency, samples, expected):
+    """Validate sample count and print the E3 average latency summary line."""
     if expected and samples != expected:
         raise ValueError(f"{protocol}: found {samples} of {expected} samples")
     print(f"{protocol}: average latency={latency:.2f} ms")
 
 
 def _parse_codebase_performance_line(line):
-    """Normalize view, slot and epoch records and their optional traffic counters."""
+    """Parse one performance log line into a normalized dict with optional traffic counters."""
     match = _CODEBASE_PERFORMANCE_PATTERN.search(line)
     if not match:
         return None
@@ -95,6 +100,7 @@ def _parse_codebase_performance_line(line):
 
 
 def _records(paths):
+    """Yield parsed performance records from complete newline-terminated lines across log files."""
     for path in paths:
         with path.open(encoding="utf8") as file:
             for number, line in enumerate(file, 1):
@@ -108,7 +114,7 @@ def _records(paths):
 
 
 def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, metric):
-    """Compute per-replica throughput, block latency and consecutive proposal intervals."""
+    """Aggregate E1/E2/E4 throughput, latency, proposal intervals, and traffic deltas over [startHeight, stopHeight)."""
     latencys = []
     throughputs = []
     proposed_intervals = []
@@ -119,6 +125,7 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
 
     for ID, paths in logs.items():
         try:
+            # Collect sampled blocks in [startHeight, stopHeight) and the baseline snapshot at startHeight - 1.
             blocks = []
             baseline_communication = None
             for parsed_block in _records(paths):
@@ -140,6 +147,7 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
                 print(f"Replica {ID}: incomplete height range", file=sys.stderr)
                 continue
 
+            # Validate monotonic traffic snapshots and accumulate this replica's communication delta.
             # Incomplete snapshots only exclude this replica from traffic totals.
             communication_error = None
             if startHeight == 1:
@@ -177,6 +185,7 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
                     system_communication[key] += communication_delta[key]
                 valid_communication_nodes.append(ID)
 
+            # Accumulate transaction counts, latencies, and consecutive-slot proposal intervals.
             total_tx = 0
             lostBlockNum = 0
             for i in range(0, len(blocks)):
@@ -204,6 +213,7 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
                     if blocks[i]["slot"] == blocks[i - 1]["slot"] + 1:
                         proposed_intervals.append(blocks[i]["generate_time"] - blocks[i - 1]["generate_time"])
 
+            # Compute per-replica throughput (tx/s) over the sampled time window.
             max_finalize_time = max(block["finalize_time"] for block in blocks)
             min_generate_time = min(block["generate_time"] for block in blocks)
             time_span = max_finalize_time - min_generate_time
@@ -235,7 +245,7 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
 
 
 def _heights_ready(logs, start, stop, traffic):
-    """Require the full sample and, for E4, valid cumulative counters."""
+    """Return True when every active replica has complete blocks for [start, stop) and, for E4, valid traffic counters."""
     first = start - 1 if traffic and start > 1 else start
     for node, paths in logs.items():
         heights = set()
@@ -263,7 +273,7 @@ def _heights_ready(logs, start, stop, traffic):
 
 
 def _samples_ready(logs, consensus, runs, target_round):
-    """Check each replica and run separately, including virtual transactions."""
+    """Return True when every active replica has logged target_round rounds (from height 7) for all runs (E3)."""
     for paths in logs:
         rounds = []
         for record in _records(paths):
@@ -284,7 +294,7 @@ def _samples_ready(logs, consensus, runs, target_round):
 
 
 def getExpectedLatency(targetR, consensus, *, logs, protocol, expected_samples=None):
-    """Average the first record of the target round in each run, including virtual transactions."""
+    """Compute E3 average latency using the first record of targetR-th round (from height 7) in each run."""
 
     all_latencys = []
     slot_latencies = {}
@@ -379,6 +389,7 @@ def getExpectedLatency(targetR, consensus, *, logs, protocol, expected_samples=N
 
 
 def main():
+    """Parse CLI arguments, check log readiness (--check), and dispatch E1-E4 metric extraction."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
     parser.add_argument("log_dir", type=Path)
@@ -390,6 +401,7 @@ def main():
     parser.add_argument("--date", help="YYYYMMDD for a directory containing multiple dates")
     args = parser.parse_args()
 
+    # Load experiment config and determine protocol, failure mode, and active replicas.
     config = json.loads(args.config.read_text(encoding="utf8"))
     consensus = config["consensus"]
     if consensus not in PROTOCOL_KEYS:
@@ -402,6 +414,8 @@ def main():
     logs = _resolve_logs(args.log_dir, active, args.date)
     if not active:
         parser.error("No active replicas")
+
+    # Validate mode-specific arguments and check whether required log samples are complete.
     if config["recordVirtualTxInfo"]:
         if args.check and args.runs is None:
             parser.error("--check requires --runs for E3")
@@ -416,11 +430,13 @@ def main():
             metric = "traffic"
         ready = _heights_ready(logs, args.start_height, args.stop_height, metric == "traffic")
 
+    # In --check mode, report readiness via exit code (0 = ready, 1 = still incomplete).
     if args.check:
         sys.exit(0 if ready else 1)
     if not ready:
         raise ValueError(f"Incomplete sample in {args.log_dir} for the requested range or runs")
 
+    # Dispatch to E3 round-based latency extraction or E1/E2/E4 height-range extraction.
     if config["recordVirtualTxInfo"]:
         expected = args.runs * len(active) if args.runs else None
         getExpectedLatency(
@@ -436,6 +452,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Exit with code 2 on extraction/validation errors so polling callers stop retrying.
     try:
         main()
     except (OSError, ValueError, KeyError, TypeError) as exc:

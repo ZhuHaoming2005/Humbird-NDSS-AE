@@ -276,10 +276,10 @@ This experiment runs 5 server replicas and 1 client process on the local machine
 Run the following script from the project's root directory:
 
 ```bash
-./scripts/run_experiment_1.sh 75
+./scripts/run_experiment_1.sh 100
 ```
 
-*   The optional argument sets the timeout per attempt (default `75` seconds). The script checks once per second until all five replicas have recorded heights 10–40 and at least one higher block. Only heights 10–40 count toward the result.
+*   The optional argument sets the timeout per attempt (default `100` seconds). The script checks once per second until all five replicas have recorded heights 10–59 and reached height 60 or higher. Only the 50 heights from 10 through 59 count toward the result.
 
 This script will:
 1.  Configure and start 5 local replicas for `HB1-Asym` (`experiments/failure_free/HB1-Asym/conf.json`), run the client workload, wait for all samples, and stop all processes.
@@ -329,10 +329,10 @@ Following the same execution and logging setup as Experiment 1, this experiment 
 Run the following script from the project's root directory:
 
 ```bash
-./scripts/run_experiment_2.sh 180
+./scripts/run_experiment_2.sh 270
 ```
 
-*   The optional argument sets the timeout per attempt (default `180` seconds). The script uses the same height 10–40 completion check as Experiment 1 on active replicas `0`, `2`, and `4`.
+*   The optional argument sets the timeout per attempt (default `270` seconds). The script uses the same height 10–59 completion check as Experiment 1 on active replicas `0`, `2`, and `4`.
 
 This script will:
 1.  Configure and run `HB1-Asym` (`experiments/failure-tps/HB1-Asym/conf.json`) with 5 local replicas under two simulated failures.
@@ -437,10 +437,10 @@ Following the same execution and logging setup as Experiment 1, this experiment 
 Run the following script from the project's root directory:
 
 ```bash
-./scripts/run_experiment_4.sh 90
+./scripts/run_experiment_4.sh 120
 ```
 
-*   The optional argument sets the timeout per attempt (default `90` seconds).
+*   The optional argument sets the timeout per attempt (default `120` seconds).
 
 This script will:
 1.  Configure and run `HumBird2` (`experiments/failure_free/HumBird2/conf.json`) with 16 local replicas.
