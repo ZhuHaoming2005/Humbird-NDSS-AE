@@ -100,7 +100,7 @@ This project requires Go version `1.19.4` or a higher version.
 
 Now that Go is installed, you can clone the repository and compile the source code.
 
-1.  **Clone the repository into a directory named `Humbird`.**
+1.  **Clone the repository into a directory named `Humbird-NDSS-AE`.**
 
 2.  **Navigate into the project directory.**
     ```bash
