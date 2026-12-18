@@ -15,7 +15,7 @@
     "immediateCommit": false,
     "largeDelta": 1000,
     "largeEpochCount": 1,
-    "syncPeriod": 10000,
+    "syncPeriod": 7000,
     "test": "leader-1h1m",
     "faultRandSeed": 321
   },

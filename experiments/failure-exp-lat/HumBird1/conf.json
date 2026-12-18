@@ -14,7 +14,7 @@
     "largeDelta1": 1000,
     "largeDelta2": 1000,
     "largeSlotCount": 1,
-    "syncPeriod": 10000,
+    "syncPeriod": 7000,
     "voteAtDelta": true,
     "numOfMal": 2,
     "test": "leader-1h1m",

@@ -9,10 +9,10 @@
   "consensus": 4,
   "batchSize": 1,
   "humbird2": {
-    "Delta": 500,
-    "largeDelta": 5000,
+    "Delta": 300,
+    "largeDelta": 1000,
     "largeSlotCount": 2,
-    "syncPeriod": 5000,
+    "syncPeriod": 10000,
     "allowEarlyProposal": false,
     "numOfMal": 5,
     "test": "leader-allh",

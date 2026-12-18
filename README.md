@@ -6,14 +6,14 @@ This repository contains artifacts for the paper "Humbird: Rotating Leader BFT m
 - SyncRR, a synchronous rotating-leader BFT protocol proposed by Ittai Abraham et al. (OPODIS'21 Best Paper)
 - DispersedSimplex, a partially synchronous rotating-leader BFT protocol proposed by Victor Shoup. (DISC'24)
 
-An implementation of the rotating-leader version of Sync HotStuff is also available at [RL-SHS anonymous repository](https://anonymous.4open.science/r/RotLeader-Sync-HotStuff-C021).
+This document serves as the Artifact Evaluation guide for our paper. It contains detailed instructions to set up the environment, compile the source code, and, most importantly, reproduce the experimental results presented in the paper. All steps have been tested on an Ubuntu Server 22.04 LTS.
 
 ## System Requirements
 
 A machine with the following minimum specifications is required:
 
-- Operating System: Ubuntu Server 26.04 LTS (amd64)
-- CPU: 8 cores
+- Operating System: Ubuntu Server 22.04 LTS (amd64)
+- CPU: 4 cores
 - Memory: 16 GB
 - Disk: 40 GB of free space (SSD recommended)
 
@@ -99,35 +99,43 @@ This project requires Go version `1.19.4` or a higher version.
 ### Step 2: Clone and Build the Project
 
 Now that Go is installed, you can clone the repository and compile the source code.
+1. **Clone the artifact repository into a directory named `Humbird-NDSS-AE`.**
+   ```bash
+   git clone https://github.com/ZhuHaoming2005/Humbird-NDSS-AE.git Humbird-NDSS-AE
+   ```
 
-1.  **Clone the repository into a directory named `Humbird-NDSS-AE`.**
+2. **Navigate into the project directory.**
+   ```bash
+   cd Humbird-NDSS-AE
+   ```
 
-2.  **Navigate into the project directory.**
-    ```bash
-    cd Humbird-NDSS-AE
-    ```
+3. **Check out the version used for artifact evaluation.**
+   ```bash
+   git checkout ndss-ae
+   ```
 
-3.  **Run the build script.**
+4.  **Run the build script.**
     This repository provides two build scripts. Choose one based on your needs.
 
-    *   **Option A: Online Build**
+    *   **Option A: Online Build.**
         This script will automatically download all required dependencies from the internet before compiling.
         ```bash
         ./scripts/build.sh
         ```
 
-    *   **Option B: Offline Build**
-        This script uses the dependencies already included in the `vendor/` directory within the repository. If you are transferring the project to an offline machine, include the entire `vendor/` directory. No internet connection is required for compilation.
+    *   **Option B: Offline Build.**
+        This script uses the dependencies already included in the `vendor/` directory within the repository. It's faster and does not require an internet connection for dependencies, making it ideal for reproducible builds or environments with network restrictions.
         ```bash
         ./scripts/build_offline.sh
         ```
 
 We **recommend** using the offline build to ensure a smooth and reliable compilation process.
 
-After a successful build, you will find the executables (`server`, `client`, `ecdsagen`) in the root directory of the project. Both scripts run `./ecdsagen 0 100`, overwriting any existing experiment keys for IDs 0 through 100 under `etc/key/`.
+After a successful build, you will find the executables (`server`, `client`, `ecdsagen`) in the root directory of the project. Both build scripts run `./ecdsagen 0 100` to generate experiment keys for replicas (IDs from 0 to 100) under `etc/key/`.
+
+
 
 ## Usage
-
 
 After a successful build, you can run the compiled binaries from the project's root directory.
 
@@ -247,10 +255,82 @@ Then, launch five servers in five terminals:
     ./server 4
 ```
 
+The expected output of each server should be:
+```
+    21:51:30 **Starting replica 0
+    homepath /home/ubuntu/Humbird-NDSS-AE
+    homepath /home/ubuntu/Humbird-NDSS-AE
+    21:51:30 ready to listen to port :11000
+    21:51:30 Use ECDSA for authentication
+    21:51:30 sleeptimer value 50
+    21:51:30 Starting sender 0
+    homepath /home/ubuntu/Humbird-NDSS-AE
+    21:51:30 starting connection manager
+    21:51:30 running Humbird1
+    21:51:30 Humbird1 Configuration: {600 400 2000 2000 1 true 10000 2 leader-allh 321 false}
+```
+
 
 Once all servers are listening on their respective ports, launch a client:
 ```bash
     ./client 100 0 1
+```
+
+The expected output of the client should be:
+```
+    2026/12/17 21:56:24 Rtype 0
+    2026/12/17 21:56:24 Starting client test
+    2026/12/17 21:56:24 ** Client 100
+    homepath /home/ubuntu/Humbird-NDSS-AE
+    2026/12/17 21:56:24 Client 100 started.
+    homepath /home/ubuntu/Humbird-NDSS-AE
+    2026/12/17 21:56:24 Use ECDSA for authentication
+    2026/12/17 21:56:24 starting connection manager
+    2026/12/17 21:56:24 len of request:  54
+    2026/12/17 21:56:24 Got a reply rep
+    2026/12/17 21:56:24 Got a reply rep
+    2026/12/17 21:56:24 Got a reply rep
+    2026/12/17 21:56:24 Got a reply rep
+    2026/12/17 21:56:24 Got a reply rep
+    2026/12/17 21:56:24 Done with all client requests.
+```
+
+
+If you use the provided `etc/conf.json` directly, the expected output of each server should be:
+```
+21:56:24 Large slot duration is 4000 ms, normal slot duration is 1000 ms, transition_slot: 449378948
+21:56:24 Remaining to the start time: 9988, Sleep.
+21:56:34 After sleep, now: 1797515794938, GenesisTime + syncTime: 1797515794937
+21:56:35 [New Slot] Entering Slot: 449378951, Proposer: 0
+21:56:35 batchSize: 1
+21:56:35 Packing a block of slot 449378951
+21:56:35 [Propose] proposing a block of slot 449378951
+21:56:35 [Vote] Broadcasting the vote for the block of slot 449378951.
+21:56:35 [Fork Choice Rule] The cer_c is set as a certificate of slot 449378951
+21:56:35 Propose the new block of slot 449378952 in slot 449378951. Proposer: 0
+21:56:35 batchSize: 0
+21:56:35 Packing a block of slot 449378952
+21:56:35 [Propose] proposing a block of slot 449378952
+21:56:35 Receiving a HBMessage_PROPOSAL message. content.Slot:449378952 > slot.Load():449378951.
+21:56:36 [New Slot] Entering Slot: 449378952, Proposer: 0
+21:56:36 [Vote] Broadcasting the vote for the block of slot 449378952.
+21:56:36 [Fork Choice Rule] The cer_c is set as a certificate of slot 449378952
+21:56:36 Receiving a HBMessage_PROPOSAL message. content.Slot:449378953 > slot.Load():449378952.
+21:56:37 [New Slot] Entering Slot: 449378953, Proposer: 1
+21:56:37 [Finalize] Finalizing Block of slot 449378951
+open  /home/ubuntu/var/log/0/20261217_Eva.log
+21:56:37 [Performance] the block with (proposer 0, slot 449378951, height 1) is finalized and contains 1 transactions. Latency:2000 ms, Throughput: 1*1000/12052 = 0 tx/s.
+21:56:37 Have finalized Parent Block of slot 449378951. Current block from slot 449378952.
+21:56:37 [Finalize] Finalizing Block of slot 449378952
+21:56:37 [Performance] the block with (proposer 0, slot 449378952, height 2) is finalized and contains 0 transactions. Latency:1003 ms, Throughput: 1*1000/12054 = 0 tx/s.
+21:56:37 [Forward] Broadcasting the certificate for the block of slot 449378952.
+21:56:37 [Fork Choice Rule] The head is set as a block of slot 449378952
+21:56:37 [Vote] Broadcasting the vote for the block of slot 449378953.
+21:56:37 [Fork Choice Rule] The cer_c is set as a certificate of slot 449378953
+21:56:37 Receiving a HBMessage_PROPOSAL message. content.Slot:449378954 > slot.Load():449378953.
+21:56:38 [New Slot] Entering Slot: 449378954, Proposer: 1
+21:56:38 [Finalize] Finalizing Block of slot 449378953
+21:56:38 [Performance] the block with (proposer 1, slot 449378953, height 3) is finalized and contains 1 transactions. Latency:1006 ms, Throughput: 2*1000/13057 = 0 tx/s.
 ```
 
 Finally, kill all servers and the client with the following commands:
@@ -265,13 +345,20 @@ This section details the steps to reproduce the experiments presented in our pap
 
 The evaluation consists of four main experiments, each designed to validate one or multiple key claims from our paper.
 
-Each invocation saves logs under `results/experiment_N/YYYYMMDD_HHMMSS/<protocol>/` using local time. Both protocols share the same timestamp. Runs started in the same second receive suffixes such as `_2` and `_3`. The scripts retain these directories until you delete them.
-
 ### Experiment 1: Good-Case Latency of Synchronous Protocols
+
 
 This experiment aims to reproduce the results shown in **Figure 3** of the paper, which evaluates the good-case latency of HumBird-1 and SyncRR under the failure-free scenario.
 
-This experiment runs 5 server replicas and 1 client process on the local machine. Detailed logs for each replica are stored in a `var` directory inside the protocol directory (printed as `logs: <WORK_DIR>/var/log`). Specifically, the output log for replica N can be found in `<WORK_DIR>/var/log/N/date_Eva.log`.
+This experiment runs 5 server replicas and 1 client process on the local machine. The script creates a timestamped directory under `results/experiment_1/` with a separate subdirectory for each protocol.
+
+For each protocol, the following logs are stored under `results/experiment_1/YYYYMMDD_HHMMSS/<protocol>/`:
+
+- `server-N.log`: Standard output and error messages of replica `N`.
+- `client.log`: Standard output and error messages of the client.
+- `var/log/N/YYYYMMDD_Eva.log`: Detailed evaluation logs of replica `N`, including block heights, timestamps, transaction counts, and latency.
+
+Here, `N` denotes the replica ID (0–4).
 
 **Instructions**
 
@@ -281,50 +368,84 @@ Run the following script from the project's root directory:
 ./scripts/run_experiment_1.sh 100
 ```
 
-*   The optional argument sets the timeout per attempt (default `100` seconds). The script checks once per second until all five replicas have recorded heights 10–59 and reached height 60 or higher. Only the 50 heights from 10 through 59 count toward the result.
+The optional argument sets the timeout per attempt (default `100` seconds). If an attempt fails or times out, the script retries automatically, allowing up to 3 attempts per protocol.
 
 This script will:
-1.  Configure and start 5 local replicas for `HumBird1` (`experiments/failure_free/HumBird1/conf.json`), run the client workload, wait for all samples, and stop all processes.
-2.  Repeat the same procedure for `SRR-ST` (`experiments/failure_free/SRR-ST/conf.json`).
-3.  Extract and print the average good-case latency of both protocols using `scripts/common/getPerformanceData.py`.
+
+1. Create a timestamped directory under `results/experiment_1/`.
+2. Evaluate the following two protocols sequentially:
+   - `HumBird1` (`experiments/failure_free/HumBird1/conf.json`)
+   - `SRR-ST` (`experiments/failure_free/SRR-ST/conf.json`)
+
+   For each protocol, the script will:
+   - Create a separate working directory and copy the server and client executables and the corresponding configuration file into it.
+   - Start 5 replicas and wait 5 seconds for initialization.
+   - Start the client to submit the workload.
+   - Check once per second whether all 5 replicas have finalized a block at height 60 or higher and recorded all blocks at heights 10–59.
+   - Stop all replicas and remove the temporary copies of the executables.
+   - Compute the average latency of blocks at heights 10–59 across all 5 replicas using `scripts/common/getPerformanceData.py`.
+3. Print the average good-case latency of both protocols side by side.
+
 
 **Expected Outcome**
 
-The script will first display messages indicating it is setting up the configuration, starting the 5 server processes, and launching the client for each protocol. You will see output similar to this as the system runs:
+For each protocol, the script displays the configuration directory, the log directory, and the progress of the experiment. You should see output similar to the following:
 
-```
+```text
 ===== Evaluate HumBird1 =====
 [Configuration] ./experiments/failure_free/HumBird1, logs: ./results/experiment_1/20261217_153000/HumBird1/var/log
 [Start Server] start 5 replicas
+[Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
+bash: line 1: 23305 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23308 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23309 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23306 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23307 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
 
 ===== Evaluate SRR-ST =====
 [Configuration] ./experiments/failure_free/SRR-ST, logs: ./results/experiment_1/20261217_153000/SRR-ST/var/log
 [Start Server] start 5 replicas
+[Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
+bash: line 1: 23565 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23566 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23567 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23568 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 23569 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
 ```
 
-Once all samples are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the good-case latency comparison:
+Here, `20261217_153000` is an example timestamp that varies with the start time of the experiment.
 
-```
+After evaluating both protocols, the script prints their average good-case latencies side by side:
+
+```text
 ===== Result =====
-[E1] HumBird1: latency=<X> ms | SRR-ST: latency=<Y> ms
+[E1] HB1-Asym: latency=1003.28 ms | SRR-ST: latency=1008.84 ms
 ```
 
 You should observe that `HumBird1` achieves a lower good-case latency than `SRR-ST`, which is consistent with **Figure 3** and **Table I** of the paper.
 
-> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try `./scripts/run_experiment_1.sh 120`.
+> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 100 seconds, e.g., by running `./scripts/run_experiment_1.sh 120`.
 
 
 ### Experiment 2: Throughput of Synchronous Protocols under Failures
 
-This experiment aims to reproduce the results shown in **Figure 6** of the paper, which evaluates the throughput of HumBird-1 and SyncRR under the high-failure scenario where the number of faulty replicas is ⌊(n-1)/2⌋ and only replicas with odd-numbered IDs become faulty.
+This experiment aims to reproduce the results shown in **Figure 6** of the paper, which evaluates the throughput of HumBird-1 and SRR-ST in the high-failure scenario, where the number of faulty replicas is $\lfloor \frac{n-1}{2} \rfloor$.
 
-Following the same execution and logging setup as Experiment 1, this experiment runs 5 server replicas (with 2 simulated crash failures on odd-numbered replicas `1` and `3`) and 1 client process on the local machine, evaluating `HumBird1` (`experiments/failure-tps/HumBird1/conf.json`) and `SRR-ST` (`experiments/failure-tps/SRR-ST/conf.json`) over honest replicas `0`, `2`, and `4`.
+This experiment runs 5 server replicas and 1 client process on the local machine. Replicas `1` and `3` simulate crash failures, while replicas `0`, `2`, and `4` remain honest and active. The script creates a timestamped directory under `results/experiment_2/` for each run, with a separate subdirectory for each protocol.
+
+For each protocol, the following logs are stored under `results/experiment_2/YYYYMMDD_HHMMSS/<protocol>/`:
+
+- `server-N.log`: Standard output and error messages of replica `N`.
+- `client.log`: Standard output and error messages of the client.
+- `var/log/N/YYYYMMDD_Eva.log`: Detailed evaluation logs of active replica `N`, including block heights, timestamps, transaction counts, and latency.
+
+Here, `N` denotes the replica ID (0–4).
 
 **Instructions**
 
@@ -334,61 +455,88 @@ Run the following script from the project's root directory:
 ./scripts/run_experiment_2.sh 270
 ```
 
-*   The optional argument sets the timeout per attempt (default `270` seconds). The script uses the same height 10–59 completion check as Experiment 1 on active replicas `0`, `2`, and `4`.
+The optional argument sets the timeout per attempt (default `270` seconds). If an attempt fails or times out, the script retries automatically, allowing up to 3 attempts per protocol.
 
 This script will:
-1.  Configure and run `HumBird1` (`experiments/failure-tps/HumBird1/conf.json`) with 5 local replicas under two simulated failures.
-2.  Configure and run `SRR-ST` (`experiments/failure-tps/SRR-ST/conf.json`) under the same failure setting.
-3.  Extract and compare the average replica throughput of both protocols.
+
+1. Create a timestamped directory under `results/experiment_2/`.
+2. Evaluate the following two protocols sequentially:
+   - `HumBird1` (`experiments/failure-tps/HumBird1/conf.json`)
+   - `SRR-ST` (`experiments/failure-tps/SRR-ST/conf.json`)
+
+   For each protocol, the script will:
+   - Create a separate working directory, copy the server and client executables and the corresponding configuration file into it, and create a symbolic link to the cryptographic keys.
+   - Start 5 replicas with simulated crash failures on replicas `1` and `3`.
+   - Wait 5 seconds for initialization and then start the client to submit the workload.
+   - Check once per second whether each active replica (`0`, `2`, and `4`) has finalized a block at height 60 or higher and recorded a block at every height from 10 through 59.
+   - Stop all replicas and remove the temporary copies of the executables.
+   - Compute the throughput of each active replica for blocks at heights 10–59 and average the throughput across all 3 active replicas using `scripts/common/getPerformanceData.py`.
+3. Print the average throughput of both protocols side by side.
 
 **Expected Outcome**
 
-The script will first display messages indicating it is setting up the configuration, starting the 5 server processes, and launching the client for each protocol. You will see output similar to this as the system runs:
+For each protocol, the script displays the configuration directory, the log directory, and the progress of the experiment. You should see output similar to the following:
 
-```
+```text
 ===== Evaluate HumBird1 =====
-[Configuration] ./experiments/failure-tps/HumBird1, logs: ./results/experiment_2/20261217_153000/HumBird1/var/log
+[Configuration] ./experiments/failure-tps/HumBird1, logs: ./results/experiment_2/20261218_122143/HumBird1/var/log
 [Start Server] start 5 replicas
+[Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
+bash: line 1: 52345 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52346 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52348 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52347 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52349 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
 
 ===== Evaluate SRR-ST =====
-[Configuration] ./experiments/failure-tps/SRR-ST, logs: ./results/experiment_2/20261217_153000/SRR-ST/var/log
+[Configuration] ./experiments/failure-tps/SRR-ST, logs: ./results/experiment_2/20261218_122143/SRR-ST/var/log
 [Start Server] start 5 replicas
+[Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
+bash: line 1: 52688 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52689 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52690 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52691 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 52692 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
 ```
 
-Once all samples are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the throughput comparison:
+After evaluating both protocols, the script prints their average throughput side by side:
 
-```
+```text
 ===== Result =====
-[E2] HumBird1: throughput=<X> tx/s | SRR-ST: throughput=<Y> tx/s
+[E2] HumBird1: throughput=609.74 tx/s | SRR-ST: throughput=332.21 tx/s
 ```
 
 You should observe that `HumBird1` achieves higher throughput than `SRR-ST` under failures, which is consistent with **Figure 6** of the paper.
 
-> **Note:** If all three attempts time out, try `./scripts/run_experiment_2.sh 300`.
+> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 270 seconds.
 
 
 ### Experiment 3: Average Latency of Synchronous Protocols under Failures
 
-This experiment aims to reproduce the comparison in **Figure 7** of the paper. It measures the average latency of HumBird-1 and SRR-ST under random leader election with two crash failures among five replicas.
+This experiment aims to reproduce the results shown in **Figure 7** of the paper, which evaluates the average latency of HumBird-1 and SRR-ST under random leader election in the high-failure scenario, where the number of faulty replicas is $\lfloor \frac{n-1}{2} \rfloor$.
 
-Each run starts 5 server replicas and 1 client process on the local machine. Replicas `1` and `3` simulate crash failures, while replicas `0`, `2`, and `4` remain honest and active. By default, the script runs each protocol 60 times.
+This experiment runs 5 server replicas and 1 client process on the local machine. Replicas `1` and `3` simulate crash failures, while replicas `0`, `2`, and `4` remain honest and active. To evaluate the average latency under random leader election, the script runs each protocol 60 times by default, using a new leader election seed for each run.
 
-For each protocol, the script stores the following logs under `results/experiment_3/YYYYMMDD_HHMMSS/<protocol>/`:
+The script creates a timestamped directory under `results/experiment_3/`, with a separate subdirectory for each protocol.
 
-- `server-N.log` and `client.log` contain standard output and error messages from replica `N` and the client across all runs.
-- `run-K/N/YYYYMMDD_Eva.log` contains the evaluation records for replica `N` in successful run `K`, including finalized blocks and virtual transactions for skipped slots or epochs.
-- `results/N/YYYYMMDD_Eva.log` combines replica `N`'s evaluation records in run order. The script uses these files to calculate average latency.
-- `failed-K-A/` contains the logs from failed attempt `A` of run `K`. These logs are excluded from the average.
+For each protocol, the following logs are stored under `results/experiment_3/YYYYMMDD_HHMMSS/<protocol>/`:
+
+- `server-N.log`: Standard output and error messages of replica `N` across all runs.
+- `client.log`: Standard output and error messages of the client across all runs.
+- `run-K/N/YYYYMMDD_Eva.log`: Detailed evaluation logs of replica `N` in run `K`
+- `results/N/YYYYMMDD_Eva.log`: Aggregated evaluation logs of replica `N` across all successful runs, used to calculate the average latency.
+- `failed-K-A/`: Evaluation logs from failed attempt `A` of run `K`, if any.
+
+Here, `N` denotes the replica ID (0–4), and `K` denotes the run number (1–60 by default).
 
 **Instructions**
 
-> **Note:** Keep the computer awake throughout the experiment. System sleep can pause all local replicas while their scheduled slots elapse, inflating the measured latency. Disable automatic sleep before starting and keep the lid open if you are using a laptop.
 
 Run the following script from the project's root directory:
 
@@ -396,11 +544,13 @@ Run the following script from the project's root directory:
 ./scripts/run_experiment_3.sh 150 60 1
 ```
 
-All three arguments are optional. The command above uses the defaults.
+All three arguments are optional:
 
-- `150` sets the timeout in seconds for each attempt.
-- `60` sets the number of runs per protocol.
-- `1` selects the first eligible consensus round starting at block height 7. For `HumBird1`, each distinct odd slot starts a round. For `SRR-ST`, each distinct epoch starts a round. Virtual transaction records count toward this selection, so the first eligible record may occur after height 7.
+- The first argument sets the timeout per attempt (default `150` seconds).
+- The second argument sets the number of independent runs per protocol (default `60`).
+- The third argument specifies which consensus round to use for latency measurement (default 1).
+
+If an attempt fails or times out, the script retries automatically, allowing up to 3 attempts per run.
 
 This script will:
 
@@ -409,31 +559,53 @@ This script will:
    - `HumBird1` (`experiments/failure-exp-lat/HumBird1/conf.json`)
    - `SRR-ST` (`experiments/failure-exp-lat/SRR-ST/conf.json`)
 
-   For each run, the script will:
-   - Set `leaderRandSeed` in the runtime configuration to the current Unix timestamp in milliseconds and print the seed.
-   - Start 5 replicas, wait 5 seconds for initialization, and start the client to submit the workload.
-   - Check every 2 seconds whether all three active replicas have logged the target round.
-   - Stop the replicas, save the run's logs, and append the evaluation records to the merged logs. If an attempt fails or times out, the script retries with the same seed, allowing up to 3 attempts per run.
-3. Use `scripts/common/getPerformanceData.py` to extract the latency of the first record in the target round for each active replica in each run. With the default settings, the script averages 180 latency values per protocol (60 runs × 3 replicas).
-4. Print the average latencies of both protocols side by side.
+   For each protocol, the script will:
+   - Create a separate working directory and copy the server and client executables into it.
+   - Repeat the following steps 60 times by default:
+     - Generate a new leader election seed using the current Unix timestamp in milliseconds and update `leaderRandSeed` in the runtime configuration file.
+     - Start 5 replicas and wait 5 seconds for initialization.
+     - Start the client to submit the workload.
+     - Check every 2 seconds whether all three active replicas have recorded the target consensus round.
+     - Stop all replicas and save the evaluation logs of the current run.
+     - Append the evaluation logs of each active replica to its corresponding aggregated log file.
+   - Remove the temporary copies of the executables.
+   - Compute the average latency across all runs and active replicas using `scripts/common/getPerformanceData.py`.
+3. Print the average latency of both protocols side by side.
+
+
+The script extracts the latency of the first record in the target round for each active replica in each run. With the default settings, the average latency of each protocol is calculated from 180 latency records (60 runs × 3 active replicas).
+
+> **Note:** With the default settings, this experiment is expected to take approximately 2–3 hours to complete, depending on hardware, system load, and random leader election. Please keep your computer awake throughout the experiment. System sleep may suspend the replica processes while their scheduled slots continue to elapse, resulting in inaccurate latency measurements. We recommend disabling automatic sleep before starting the experiment.
 
 **Expected Outcome**
 
-For each protocol, the script displays the configuration directory, the merged log directory, and the progress of each run. You should see output similar to the following:
+For each protocol, the script displays the configuration directory, the log directory, the current run number, the leader election seed, and the progress of the experiment. You should see output similar to the following:
 
 ```text
 ===== Evaluate HumBird1 =====
 [Configuration] ./experiments/failure-exp-lat/HumBird1, logs: ./results/experiment_3/20261218_123035/HumBird1/results
-[Run] 1/60, leaderRandSeed=<timestamp in milliseconds>
+[Run] 1/60, leaderRandSeed=1797568235000
 [Start Server] start 5 replicas
 [Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
 ...
+[Run] 2/60, leaderRandSeed=1797568265000
+...
+[Run] 60/60, leaderRandSeed=1797570005000
+...
+
 ===== Evaluate SRR-ST =====
 [Configuration] ./experiments/failure-exp-lat/SRR-ST, logs: ./results/experiment_3/20261218_123035/SRR-ST/results
-[Run] 1/60, leaderRandSeed=<timestamp in milliseconds>
+[Run] 1/60, leaderRandSeed=1797570035000
+[Start Server] start 5 replicas
+[Wait] 5 seconds for replicas to initialize
+[Start Client] send the workload
+[Run] Evaluation in progress...
+[Stop] stop the replicas
+...
+[Run] 60/60, leaderRandSeed=1797572705000
 ...
 ```
 
@@ -441,18 +613,27 @@ After evaluating both protocols, the script prints their average latencies side 
 
 ```text
 ===== Result =====
-[E3] HumBird1: average latency=<X> ms | SRR-ST: average latency=<Y> ms
+[E3] HumBird1: average latency=1432.64 ms | SRR-ST: average latency=2461.66 ms
 ```
 
-You should generally observe a lower average latency for `HumBird1` than for `SRR-ST`, consistent with **Figure 7** and **Table I** of the paper.
+You should observe that `HumBird1` achieves a lower average latency than `SRR-ST` under failures, which is consistent with **Figure 7** and **Table I** of the paper.
 
-> **Note:** Results vary with the randomly selected leaders, hardware, and system load. To reduce variation across executions, increase the number of runs per protocol, for example with `./scripts/run_experiment_3.sh 150 120 1`. If all three attempts for a run time out, increase the first argument.
+> **Note:** Due to random leader election, the measured average latency may vary across executions. Exact values may also vary with hardware and system load. If all three attempts for a run time out, try increasing the timeout beyond the default of 150 seconds.
+
 
 ### Experiment 4: Good-Case Latency and Bandwidth Usage of Partially Synchronous Protocols
 
-This experiment aims to reproduce the results shown in **Figure 8** and **Figure 9** of the paper, which evaluate the good-case latency and bandwidth usage of HumBird-2 and DispersedSimplex under the failure-free scenario.
+This experiment aims to reproduce the results shown in **Figure 8** and **Figure 9** of the paper, which evaluate the good-case latency and bandwidth usage of HumBird-2 and DispersedSimplex in the failure-free setting.
 
-Following the same execution and logging setup as Experiment 1, this experiment runs 16 server replicas and 1 client process on the local machine for `HumBird2` (`experiments/failure_free/HumBird2/conf.json`) and `DispersedSimplex` (`experiments/failure_free/DispersedSimplex/conf.json`).
+This experiment runs 16 server replicas and 1 client process on the local machine. The script creates a timestamped directory under `results/experiment_4/` for each run, with a separate subdirectory for each protocol.
+
+For each protocol, the following logs are stored under `results/experiment_4/YYYYMMDD_HHMMSS/<protocol>/`:
+
+- `server-N.log`: Standard output and error messages of replica `N`.
+- `client.log`: Standard output and error messages of the client.
+- `var/log/N/YYYYMMDD_Eva.log`: Detailed evaluation logs of replica `N`, including block heights, timestamps, transaction counts, latency, and cumulative communication counters.
+
+Here, `N` denotes the replica ID (0–15).
 
 **Instructions**
 
@@ -462,40 +643,62 @@ Run the following script from the project's root directory:
 ./scripts/run_experiment_4.sh 120
 ```
 
-*   The optional argument sets the timeout per attempt (default `120` seconds).
+The optional argument sets the timeout per attempt (default `120` seconds). If an attempt fails or times out, the script retries automatically, allowing up to 3 attempts per protocol.
 
 This script will:
-1.  Configure and run `HumBird2` (`experiments/failure_free/HumBird2/conf.json`) with 16 local replicas.
-2.  Configure and run `DispersedSimplex` (`experiments/failure_free/DispersedSimplex/conf.json`) with 16 local replicas.
-3.  Extract and compare both the good-case latency and total consensus bytes sent for both protocols.
+
+1. Create a timestamped directory under `results/experiment_4/`.
+2. Evaluate the following two protocols sequentially:
+   - `HumBird2` (`experiments/failure_free/HumBird2/conf.json`)
+   - `DispersedSimplex` (`experiments/failure_free/DispersedSimplex/conf.json`)
+
+   For each protocol, the script will:
+   - Create a separate working directory and copy the server and client executables and the corresponding configuration file into it.
+   - Start 16 replicas and wait 5 seconds for initialization.
+   - Start the client to submit the workload.
+   - Check once per second whether all 16 replicas have finalized a block at height 60 or higher and recorded all blocks at heights 10–59.
+   - Verify that the cumulative communication counters are complete and non-decreasing from height 9 through height 59.
+   - Stop all replicas and remove the temporary copies of the executables.
+   - Compute the average latency and bandwidth usage for blocks at heights 10–59 using `scripts/common/getPerformanceData.py`.
+3. Print the average good-case latency and bandwidth usage of both protocols side by side.
+
+We measure bandwidth usage as the total number of bytes sent by all replicas for consensus communication. For each replica, the script subtracts the cumulative number of bytes sent at height 9 from that at height 59 and then sums the differences across all 16 replicas.
 
 **Expected Outcome**
 
-The script will first display messages indicating it is setting up the configuration, starting the 16 server processes, and launching the client for each protocol. You will see output similar to this as the system runs:
+For each protocol, the script displays the configuration directory, the log directory, and the progress of the experiment. You should see output similar to the following:
 
-```
+```text
 ===== Evaluate HumBird2 =====
 [Configuration] ./experiments/failure_free/HumBird2, logs: ./results/experiment_4/20261217_153000/HumBird2/var/log
 [Start Server] start 16 replicas
+[Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
+bash: line 1: 87513 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 87522 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+...
 
 ===== Evaluate DispersedSimplex =====
 [Configuration] ./experiments/failure_free/DispersedSimplex, logs: ./results/experiment_4/20261217_153000/DispersedSimplex/var/log
 [Start Server] start 16 replicas
+[Wait] 5 seconds for replicas to initialize
 [Start Client] send the workload
 [Run] Evaluation in progress...
 [Stop] stop the replicas
+bash: line 1: 87710 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+bash: line 1: 87719 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WORK_DIR/server-$i.log" 2>&1
+...
 ```
 
-Once all samples are ready, the script will terminate all processes and calculate the average performance metrics. The key output to look for is the **final line**, which reports the good-case latency and bandwidth usage comparison:
+After evaluating both protocols, the script prints their average good-case latency and bandwidth usage side by side:
 
-```
+```text
 ===== Result =====
-[E4] HumBird2: latency=<X> ms, sent=<B1> bytes | DispersedSimplex: latency=<Y> ms, sent=<B2> bytes
+[E4] HumBird2: latency=<X> ms, bandwidth usage=<B1> Bytes | DispersedSimplex: latency=<Y> ms, bandwidth usage=<B2> Bytes
 ```
 
-You should observe that `HumBird2` achieves lower consensus bandwidth usage (`sent` bytes) and lower good-case latency than `DispersedSimplex`, which is consistent with **Figure 8** and **Figure 9** of the paper.
+You should observe that `HumBird2` achieves lower good-case latency and lower bandwidth usage than `DispersedSimplex`, which is consistent with **Figure 8** and **Figure 9** of the paper.
 
-> **Note:** If all three attempts time out, try `./scripts/run_experiment_4.sh 150`. We use 16 replicas by default for a clearer comparison. If hardware is limited, you may reduce the replica count (keeping `n = 3f + 1`) in `conf.json` and `scripts/run_experiment_4.sh`.
+> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 120 seconds, e.g., by running `./scripts/run_experiment_4.sh 150`.

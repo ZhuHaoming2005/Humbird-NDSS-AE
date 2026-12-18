@@ -2,7 +2,7 @@
 # E1, validate Claim C1 and reproduce the results described in Figure 3: good-case latency
 #
 # Workflow
-# ├── Create results/experiment_1/YYYYMMDD_HHMMSS/ for both protocols.
+# ├── Create results/experiment_1/YYYYMMDD_HHMMSS/ for HumBird1 and SRR-ST.
 # ├── HumBird1
 # │   ├── Prepare a protocol directory with local binaries, config, and a key symlink.
 # │   ├── Start 5 replicas and wait 5 seconds.

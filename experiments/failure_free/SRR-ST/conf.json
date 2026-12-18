@@ -1,5 +1,5 @@
 {
-  "maxBatchSize": 1000,
+  "maxBatchSize": 100,
   "maxTxSize": 128,
   "verbose": false,
   "evalMode": 1,
@@ -9,13 +9,13 @@
   "consensus": 3,
   "batchSize": 1,
   "syncRR": {
-    "Delta": 500,
+    "Delta": 300,
     "numOfMal": 2,
     "fwdProposal": false,
     "immediateCommit": false,
-    "largeDelta": 2000,
+    "largeDelta": 1000,
     "largeEpochCount": 1,
-    "syncPeriod": 10000,
+    "syncPeriod": 5000,
     "test": "leader-allh",
     "faultRandSeed": 321
   },

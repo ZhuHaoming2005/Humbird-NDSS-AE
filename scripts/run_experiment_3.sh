@@ -1,8 +1,8 @@
 #!/bin/bash
-# E3, reproduce the key claim of Figure 7: average latency with two failures
+# E3, validate Claim C3 and reproduce the results described in Figure 7: average latency with two failures
 #
 # Workflow
-# ├── Create results/experiment_3/YYYYMMDD_HHMMSS/ for both protocols.
+# ├── Create results/experiment_3/YYYYMMDD_HHMMSS/ for HumBird1 and SRR-ST.
 # ├── HumBird1
 # │   ├── Prepare a protocol directory with local binaries, config, and a key symlink.
 # │   ├── Repeat for each leader seed (60 runs by default).

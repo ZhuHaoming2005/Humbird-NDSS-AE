@@ -12,7 +12,7 @@ from pathlib import Path
 # 3. With --check, return a status to the polling script without printing metrics.
 # 4. Otherwise, reread the completed logs and print one protocol's results.
 #    E1 measures good-case latency, E2 throughput, E3 expected latency,
-#    and E4 good-case latency plus total bytes sent.
+#    and E4 good-case latency and bandwidth usage (total bytes sent).
 
 # Map numeric consensus IDs in conf.json to their protocol config keys.
 PROTOCOL_KEYS = {
@@ -70,7 +70,7 @@ def _print_performance(protocol, metric, throughput, latency, sent, invalid_node
     if metric == "traffic":
         if invalid_nodes:
             raise ValueError(f"Missing communication data for replicas {invalid_nodes}")
-        print(f"{protocol}: latency={latency:.2f} ms, sent={sent:,} bytes")
+        print(f"{protocol}: latency={latency:.2f} ms, bandwidth usage={sent:,} Bytes")
     # E2 reports the mean of the per-replica transaction rates.
     elif metric == "throughput":
         print(f"{protocol}: throughput={throughput:.2f} tx/s")

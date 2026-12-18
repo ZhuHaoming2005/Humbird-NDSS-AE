@@ -9,12 +9,12 @@
   "consensus": 5,
   "batchSize": 1,
   "simplex": {
-    "Delta": 500,
+    "Delta": 300,
     "numOfMal": 5,
-    "largeDelta": 5000,
+    "largeDelta": 1000,
     "largeViewCount": 1,
     "FwdNoCert": false,
-    "syncPeriod": 5000,
+    "syncPeriod": 10000,
     "test": "leader-allh",
     "faultRandSeed": 321
   },

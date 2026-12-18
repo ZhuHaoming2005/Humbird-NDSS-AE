@@ -2,7 +2,7 @@
 # E2, validate Claim C2 and reproduce the results described in Figure 6: throughput under failures
 #
 # Workflow
-# ├── Create results/experiment_2/YYYYMMDD_HHMMSS/ for both protocols.
+# ├── Create results/experiment_2/YYYYMMDD_HHMMSS/ for HumBird1 and SRR-ST.
 # ├── HumBird1
 # │   ├── Prepare a protocol directory with local binaries, config, and a key symlink.
 # │   ├── Start 5 replicas with simulated crashes on replicas 1 and 3.

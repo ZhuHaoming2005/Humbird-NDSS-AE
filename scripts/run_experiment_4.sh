@@ -1,8 +1,8 @@
 #!/bin/bash
-# E4, reproduce the key claims of Figures 8 and 9: good-case latency and communication
+# E4, validate Claim C4 and reproduce the results described in Figures 8 and 9: good-case latency and bandwidth usage
 #
 # Workflow
-# ├── Create results/experiment_4/YYYYMMDD_HHMMSS/ for both protocols.
+# ├── Create results/experiment_4/YYYYMMDD_HHMMSS/ for HumBird-2 and DispersedSimplex.
 # ├── HumBird2
 # │   ├── Prepare a protocol directory with local binaries, config, and a key symlink.
 # │   ├── Start 16 replicas and wait 5 seconds.
@@ -11,7 +11,7 @@
 # │   │   a block at height 60 or higher.
 # │   ├── Verify the communication counters before stopping.
 # │   ├── Stop the replicas and remove the binary copies.
-# │   └── Compute average latency and total bytes sent for blocks at heights 10–59.
+# │   └── Compute average latency and bandwidth usage for blocks at heights 10–59.
 # ├── DispersedSimplex
 # │   └── Repeat the same steps in a separate protocol directory.
 # └── Print both protocols' results side by side.
@@ -68,8 +68,8 @@ run_once() {
     for pid in "${PIDS[@]}"; do kill -0 "$pid"; done
 
     echo "[Start Client] send the workload"
-    # Run client (id=100, type=1 write-batch, batchSize=500, payload="a", batches=5) and log output
-    "$WORK_DIR/bin/client" 100 1 500 a 5 >> "$WORK_DIR/client.log" 2>&1
+    # Run client (id=100, type=1 write-batch, batchSize=5000, payload="a", batches=5) and log output
+    "$WORK_DIR/bin/client" 100 1 5000 a 5 >> "$WORK_DIR/client.log" 2>&1
 
     echo "[Run] Evaluation in progress..."
     # Wait until all 16 replicas have logged every block at heights 10–59
@@ -181,7 +181,7 @@ for PROTOCOL in HumBird2 DispersedSimplex; do
     RESULTS+=("$RESULT")
 done
 
-# Print results side by side
+# Print latency (ms) and bandwidth usage (total bytes sent) for both protocols
 echo
 echo "===== Result ====="
 echo "[E4] ${RESULTS[0]} | ${RESULTS[1]}"
