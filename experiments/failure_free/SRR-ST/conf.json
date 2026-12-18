@@ -9,7 +9,7 @@
   "consensus": 3,
   "batchSize": 1,
   "syncRR": {
-    "Delta": 300,
+    "Delta": 100,
     "numOfMal": 2,
     "fwdProposal": false,
     "immediateCommit": false,

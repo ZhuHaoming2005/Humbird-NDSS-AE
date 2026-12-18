@@ -1,4 +1,14 @@
-# Humbird: Rotating Leader BFT made Simple and Fast
+<p align="center">
+  <img src="assets/humbird.png" width="160" alt="Humbird">
+</p>
+
+<h1 align="center">Humbird: Rotating Leader BFT made Simple and Fast</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Ubuntu-22.04%20LTS-E95420?logo=ubuntu&amp;logoColor=white" alt="Ubuntu 22.04 LTS">
+  <img src="https://img.shields.io/badge/Go-1.19.4-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.19.4">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white" alt="Python 3">
+</p>
 
 This repository contains artifacts for the paper "Humbird: Rotating Leader BFT made Simple and Fast". The code is primarily intended for academic research and includes the following implementations:
 - Humbird-1, the proposed synchronous BFT protocol in the paper.
@@ -6,7 +16,7 @@ This repository contains artifacts for the paper "Humbird: Rotating Leader BFT m
 - SyncRR, a synchronous rotating-leader BFT protocol proposed by Ittai Abraham et al. (OPODIS'21 Best Paper)
 - DispersedSimplex, a partially synchronous rotating-leader BFT protocol proposed by Victor Shoup. (DISC'24)
 
-This document serves as the Artifact Evaluation guide for our paper. It contains detailed instructions to set up the environment, compile the source code, and, most importantly, reproduce the experimental results presented in the paper. All steps have been tested on an Ubuntu Server 22.04 LTS.
+This document serves as the Artifact Evaluation guide for our paper. It contains detailed instructions to set up the environment, compile the source code, and, most importantly, reproduce the experimental results presented in the paper. All steps have been tested on Ubuntu Server 22.04 LTS (amd64) with Go 1.19.4.
 
 ## System Requirements
 
@@ -38,7 +48,7 @@ The installation process is divided into two main steps: installing the Go progr
 
 ### Step 1: Install Go (GoLang)
 
-This project requires Go version `1.19.4` or a higher version.
+We recommend Go `1.19.4` to reproduce our experiments. Later versions may also work.
 
 1.  **Download the Go binary archive.**
     You can download it from the official Go website. If you are in a region with slow access (like mainland China), a mirror is provided.
@@ -90,10 +100,12 @@ This project requires Go version `1.19.4` or a higher version.
     source ~/.bashrc
     ```
 
-    To verify the installation, type:
+4.  **Verify the Go installation.**
+
     ```bash
+    command -v go
     go version
-    # It should output: go version go1.19.4 linux/amd64
+    # Expected output: go version go1.19.4 linux/amd64
     ```
 
 ### Step 2: Clone and Build the Project
@@ -115,6 +127,7 @@ Now that Go is installed, you can clone the repository and compile the source co
    ```
 
 4.  **Run the build script.**
+
     This repository provides two build scripts. Choose one based on your needs.
 
     *   **Option A: Online Build.**
@@ -133,7 +146,9 @@ We **recommend** using the offline build to ensure a smooth and reliable compila
 
 After a successful build, you will find the executables (`server`, `client`, `ecdsagen`) in the root directory of the project. Both build scripts run `./ecdsagen 0 100` to generate experiment keys for replicas (IDs from 0 to 100) under `etc/key/`.
 
-
+> **Important:** Both build scripts use the first `go` executable on your `PATH`. If you have multiple Go versions installed, make sure the scripts use Go 1.19.4 or later. An older version may cause runtime errors even if the project compiles successfully.
+>
+> Check the active Go installation with `command -v go` and `go version`. If an older version is active, update your `PATH` as described in Step 1, repeat both checks, and rebuild the project using one of the provided build scripts.
 
 ## Usage
 

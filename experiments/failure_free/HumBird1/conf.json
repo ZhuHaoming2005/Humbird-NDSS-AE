@@ -9,8 +9,8 @@
   "consensus": 2,
   "batchSize": 1,
   "humbird1": {
-    "Delta1": 400,
-    "Delta2": 200,
+    "Delta1": 130,
+    "Delta2": 70,
     "largeDelta1": 1000,
     "largeDelta2": 1000,
     "largeSlotCount": 1,
