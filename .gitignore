@@ -11,3 +11,4 @@ etc/key/
 __pycache__/
 docs/
 **/tmp
+/results/
