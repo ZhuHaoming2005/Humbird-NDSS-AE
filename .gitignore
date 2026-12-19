@@ -1,3 +1,22 @@
+# Go binaries, tests and coverage
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Local workspace and environment
+go.work
+go.work.sum
+.env
+
+# Keep vendor/ tracked for offline builds.
+# HumBird binaries, runtime data and local files
 /etc/DBFile/
 etc/key/
 .vscode/
@@ -12,3 +31,4 @@ __pycache__/
 docs/
 **/tmp
 /results/
+*.pyc

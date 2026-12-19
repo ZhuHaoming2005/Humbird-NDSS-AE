@@ -2,21 +2,24 @@
   <img src="assets/humbird.png" width="160" alt="Humbird">
 </p>
 
-<h1 align="center">Humbird: Rotating Leader BFT made Simple and Fast</h1>
+<h1 align="center">HumBird: Rotating Leader BFT made Simple and Fast</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Ubuntu-22.04%20LTS-E95420?logo=ubuntu&amp;logoColor=white" alt="Ubuntu 22.04 LTS">
   <img src="https://img.shields.io/badge/Go-1.19.4-00ADD8?logo=go&amp;logoColor=white" alt="Go 1.19.4">
   <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&amp;logoColor=white" alt="Python 3">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue" alt="GNU GPL v3.0"></a>
 </p>
 
-This repository contains artifacts for the paper "Humbird: Rotating Leader BFT made Simple and Fast". The code is primarily intended for academic research and includes the following implementations:
+This repository contains artifacts for the paper "HumBird: Rotating Leader BFT made Simple and Fast". The code is primarily intended for academic research and includes the following implementations:
 - Humbird-1, the proposed synchronous BFT protocol in the paper.
 - Humbird-2, the proposed partially synchronous BFT protocol in the paper.
 - SyncRR, a synchronous rotating-leader BFT protocol proposed by Ittai Abraham et al. (OPODIS'21 Best Paper)
 - DispersedSimplex, a partially synchronous rotating-leader BFT protocol proposed by Victor Shoup. (DISC'24)
 
 This document serves as the Artifact Evaluation guide for our paper. It contains detailed instructions to set up the environment, compile the source code, and, most importantly, reproduce the experimental results presented in the paper. All steps have been tested on Ubuntu Server 22.04 LTS (amd64) with Go 1.19.4.
+
+Copyright © 2025–2026 The HumBird Authors. HumBird is licensed under the [GNU General Public License v3.0](LICENSE). Third-party code in [vendor/](vendor/) retains its original licenses.
 
 ## System Requirements
 
