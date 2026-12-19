@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/humbird.png" width="160" alt="Humbird">
+  <img src="assets/humbird.png" width="160" alt="HumBird">
 </p>
 
 <h1 align="center">HumBird: Rotating Leader BFT made Simple and Fast</h1>
@@ -12,8 +12,8 @@
 </p>
 
 This repository contains artifacts for the paper "HumBird: Rotating Leader BFT made Simple and Fast". The code is primarily intended for academic research and includes the following implementations:
-- Humbird-1, the proposed synchronous BFT protocol in the paper.
-- Humbird-2, the proposed partially synchronous BFT protocol in the paper.
+- HumBird-1, the proposed synchronous BFT protocol in the paper.
+- HumBird-2, the proposed partially synchronous BFT protocol in the paper.
 - SyncRR, a synchronous rotating-leader BFT protocol proposed by Ittai Abraham et al. (OPODIS'21 Best Paper)
 - DispersedSimplex, a partially synchronous rotating-leader BFT protocol proposed by Victor Shoup. (DISC'24)
 
@@ -23,12 +23,12 @@ Copyright © 2025–2026 The HumBird Authors. HumBird is licensed under the [GNU
 
 ## System Requirements
 
-A machine with the following minimum specifications is required:
+We recommend the following hardware and software configuration.
 
 - Operating System: Ubuntu Server 22.04 LTS (amd64)
-- CPU: 8 cores
-- Memory: 16 GB
-- Disk: 40 GB of free space (SSD recommended)
+- CPU: 4 vCPUs or more (x86-64)
+- Memory: 16 GB or more
+- Disk: 20 GiB of free space (SSD recommended)
 
 
 ## Prerequisites
@@ -360,14 +360,20 @@ Finally, kill all servers and the client with the following commands:
 
 ## Evaluation
 
-This section details the steps to reproduce the experiments presented in our paper. We provide scripts to automate the evaluation process. All commands should be executed from the project's root directory. We provide scaled-down experiments and implement evaluation on a single machine.
+We provide four automated experiments (E1–E4) to reproduce the main experimental results of our paper. Each experiment corresponds to the claim with the same number (C1–C4) in the Artifact Appendix. Run all commands from the project's root directory.
 
-The evaluation consists of four main experiments, each designed to validate one or multiple key claims from our paper.
+### Notes on Scaled-Down Experiments
+
+The performance results reported in our paper were obtained on Amazon EC2 using up to 151 `m5.xlarge` instances. To reduce resource requirements and facilitate artifact evaluation, we run the scaled-down experiments on a single machine with five replicas in E1–E3 and 16 replicas in E4.
+
+These experiments retain the key protocol mechanisms and failure scenarios underlying the four claims. The smaller system size, local communication, and resource sharing among replicas may affect both absolute performance and relative improvements over the baselines. The percentages reported in the paper serve as reference results from the original experiments. We expect the same performance trends in the scaled-down experiments, although the magnitude of the improvements may differ.
+
+We conducted all four experiments on a single Amazon EC2 `m5.xlarge` instance with 4 vCPUs, 16 GiB of RAM, and an 8 GiB SSD.
 
 ### Experiment 1: Good-Case Latency of Synchronous Protocols
 
 
-This experiment aims to reproduce the results shown in **Figure 3** of the paper, which evaluates the good-case latency of HumBird-1 and SRR-ST under the failure-free scenario. SRR-ST is a communication-efficient variant of SyncRR in which each replica forwards only the signature on the hash of the block proposal when receiving a proposal.
+This experiment aims to reproduce the results shown in **Figure 3** of the paper, which evaluates the good-case latency of HumBird-1 and SRR-ST under the failure-free scenario. SRR-ST is a communication-efficient variant of SyncRR where each replica forwards only the signature on the block instead of the entire block when receiving a proposal.
 
 This experiment runs 5 server replicas and 1 client process on the local machine. The script creates a timestamped directory under `results/experiment_1/` with a separate subdirectory for each protocol.
 
@@ -393,8 +399,8 @@ This script will:
 
 1. Create a timestamped directory under `results/experiment_1/`.
 2. Evaluate the following two protocols sequentially:
-   - `HumBird1` (`experiments/failure_free/HumBird1/conf.json`)
-   - `SRR-ST` (`experiments/failure_free/SRR-ST/conf.json`)
+   - HumBird-1 (`experiments/failure_free/HumBird1/conf.json`)
+   - SRR-ST (`experiments/failure_free/SRR-ST/conf.json`)
 
    For each protocol, the script will:
    - Create a separate working directory and copy the server and client executables and the corresponding configuration file into it.
@@ -447,7 +453,7 @@ After evaluating both protocols, the script prints their average good-case laten
 [E1] HumBird1: latency=203.04 ms | SRR-ST: latency=227.15 ms
 ```
 
-You should observe that `HumBird1` achieves a lower good-case latency than `SRR-ST`, which is consistent with **Figure 3** and **Table I** of the paper.
+You should observe that HumBird-1 achieves a lower good-case latency than SRR-ST, which is consistent with **Figure 3** and **Table I** of the paper.
 
 > **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 100 seconds, e.g., by running `./scripts/run_experiment_1.sh 120`.
 
@@ -481,8 +487,8 @@ This script will:
 
 1. Create a timestamped directory under `results/experiment_2/`.
 2. Evaluate the following two protocols sequentially:
-   - `HumBird1` (`experiments/failure-tps/HumBird1/conf.json`)
-   - `SRR-ST` (`experiments/failure-tps/SRR-ST/conf.json`)
+   - HumBird-1 (`experiments/failure-tps/HumBird1/conf.json`)
+   - SRR-ST (`experiments/failure-tps/SRR-ST/conf.json`)
 
    For each protocol, the script will:
    - Create a separate working directory, copy the server and client executables and the corresponding configuration file into it, and create a symbolic link to the cryptographic keys.
@@ -532,7 +538,7 @@ After evaluating both protocols, the script prints their average throughput side
 [E2] HumBird1: throughput=588.23 tx/s | SRR-ST: throughput=332.09 tx/s
 ```
 
-You should observe that `HumBird1` achieves higher throughput than `SRR-ST` under failures, which is consistent with **Figure 6** of the paper.
+You should observe that HumBird-1 achieves higher throughput than SRR-ST under failures, which is consistent with **Figure 6** of the paper.
 
 > **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 270 seconds, e.g., by running `./scripts/run_experiment_2.sh 300`.
 
@@ -541,7 +547,7 @@ You should observe that `HumBird1` achieves higher throughput than `SRR-ST` unde
 
 This experiment aims to reproduce the results shown in **Figure 7** of the paper, which evaluates the average transaction latency of HumBird-1 and SRR-ST under random leader election in the high-failure scenario, where the number of faulty replicas is $\lfloor \frac{n-1}{2} \rfloor$.
 
-This experiment runs 5 server replicas and 1 client process on the local machine. Replicas `1` and `3` simulate crash failures, while replicas `0`, `2`, and `4` remain honest and active. To evaluate the average latency under random leader election, the script runs each protocol 60 times by default, using a new leader election seed for each run.
+This experiment runs 5 server replicas and 1 client process on the local machine. Replicas `1` and `3` simulate crash failures, while replicas `0`, `2`, and `4` remain honest and active. To evaluate the average transaction latency under random leader election, the script runs each protocol 60 times by default, using a new leader election seed for each run.
 
 The script creates a timestamped directory under `results/experiment_3/`, with a separate subdirectory for each protocol.
 
@@ -550,7 +556,7 @@ For each protocol, the following logs are stored under `results/experiment_3/YYY
 - `server-N.log`: Standard output and error messages of replica `N` across all runs.
 - `client.log`: Standard output and error messages of the client across all runs.
 - `run-K/N/YYYYMMDD_Eva.log`: Detailed evaluation logs of replica `N` in run `K`
-- `results/N/YYYYMMDD_Eva.log`: Aggregated evaluation logs of replica `N` across all successful runs, used to calculate the average latency.
+- `results/N/YYYYMMDD_Eva.log`: Aggregated evaluation logs of replica `N` across all successful runs, used to calculate the average transaction latency.
 - `failed-K-A/`: Evaluation logs from failed attempt `A` of run `K`, if any.
 
 Here, `N` denotes the replica ID (0–4), and `K` denotes the run number (1–60 by default).
@@ -568,7 +574,7 @@ All three arguments are optional:
 
 - The first argument sets the timeout per attempt (default `150` seconds).
 - The second argument sets the number of independent runs per protocol (default `60`).
-- The third argument specifies which consensus round to use for latency measurement (default 1).
+- The third argument specifies which consensus round to use for transaction latency measurement (default `1`).
 
 If an attempt fails or times out, the script retries automatically, allowing up to 3 attempts per run.
 
@@ -576,8 +582,8 @@ This script will:
 
 1. Create a timestamped directory under `results/experiment_3/`.
 2. Evaluate the following two protocols sequentially:
-   - `HumBird1` (`experiments/failure-exp-lat/HumBird1/conf.json`)
-   - `SRR-ST` (`experiments/failure-exp-lat/SRR-ST/conf.json`)
+   - HumBird-1 (`experiments/failure-exp-lat/HumBird1/conf.json`)
+   - SRR-ST (`experiments/failure-exp-lat/SRR-ST/conf.json`)
 
    For each protocol, the script will:
    - Create a separate working directory and copy the server and client executables into it.
@@ -585,17 +591,17 @@ This script will:
      - Generate a new leader election seed using the current Unix timestamp in milliseconds and update `leaderRandSeed` in the runtime configuration file.
      - Start 5 replicas and wait 5 seconds for initialization.
      - Start the client to submit the workload.
-     - Check every 2 seconds whether all three active replicas have recorded the target consensus round.
+     - Check every 2 seconds whether all three active replicas have recorded the transaction latency for the specified consensus round.
      - Stop all replicas and save the evaluation logs of the current run.
      - Append the evaluation logs of each active replica to its corresponding aggregated log file.
    - Remove the temporary copies of the executables.
-   - Compute the average latency across all runs and active replicas using `scripts/common/getPerformanceData.py`.
-3. Print the average latency of both protocols side by side.
+   - Compute the average transaction latency across all runs and active replicas using `scripts/common/getPerformanceData.py`.
+3. Print the average transaction latencies of both protocols side by side.
 
 
-The script extracts the latency of the first record in the target round for each active replica in each run. With the default settings, the average latency of each protocol is calculated from 180 latency records (60 runs × 3 active replicas).
+For each run, the script extracts the transaction latency for the specified consensus round from each active replica’s log. With the default settings, it averages 180 records per protocol (60 runs × 3 active replicas).
 
-> **Note:** With the default settings, this experiment is expected to take approximately 2–3 hours to complete, depending on hardware, system load, and random leader election. Please keep your computer awake throughout the experiment. System sleep may suspend the replica processes while their scheduled slots continue to elapse, resulting in inaccurate latency measurements. We recommend disabling automatic sleep before starting the experiment.
+> **Note:** With the default settings, this experiment is expected to take approximately 2–3 hours to complete, depending on hardware, system load, and random leader election. Please keep your computer awake throughout the experiment. System sleep may suspend the replica processes, resulting in inaccurate latency measurements. We recommend disabling automatic sleep before starting the experiment.
 
 **Expected Outcome**
 
@@ -629,16 +635,16 @@ For each protocol, the script displays the configuration directory, the log dire
 ...
 ```
 
-After evaluating both protocols, the script prints their average latencies side by side:
+After evaluating both protocols, the script prints their average transaction latencies side by side:
 
 ```text
 ===== Result =====
 [E3] HumBird1: average latency=1432.64 ms | SRR-ST: average latency=2461.66 ms
 ```
 
-You should observe that `HumBird1` achieves a lower average latency than `SRR-ST` under failures, which is consistent with **Figure 7** and **Table I** of the paper.
+You should observe that HumBird-1 achieves a lower average transaction latency than SRR-ST under failures, which is consistent with **Figure 7** and **Table I** of the paper.
 
-> **Note:** Due to random leader election, the measured average latency may vary across executions. Exact values may also vary with hardware and system load. If all three attempts for a run time out, try increasing the timeout beyond the default of 150 seconds.
+> **Note:** Due to random leader election, the measured average transaction latency may vary across executions. Exact values may also vary with hardware and system load. If all three attempts for a run time out, try increasing the timeout beyond the default of 150 seconds.
 
 
 ### Experiment 4: Good-Case Latency and Bandwidth Usage of Partially Synchronous Protocols
@@ -669,8 +675,8 @@ This script will:
 
 1. Create a timestamped directory under `results/experiment_4/`.
 2. Evaluate the following two protocols sequentially:
-   - `HumBird2` (`experiments/failure_free/HumBird2/conf.json`)
-   - `DispersedSimplex` (`experiments/failure_free/DispersedSimplex/conf.json`)
+   - HumBird-2 (`experiments/failure_free/HumBird2/conf.json`)
+   - DispersedSimplex (`experiments/failure_free/DispersedSimplex/conf.json`)
 
    For each protocol, the script will:
    - Create a separate working directory and copy the server and client executables and the corresponding configuration file into it.
@@ -720,6 +726,6 @@ After evaluating both protocols, the script prints their average good-case laten
 [E4] HumBird2: latency=194.23 ms, bandwidth usage=25,566,000 Bytes | DispersedSimplex: latency=317.48 ms, bandwidth usage=38,828,879 Bytes
 ```
 
-You should observe that `HumBird2` achieves lower good-case latency and lower bandwidth usage than `DispersedSimplex`, which is consistent with **Figure 8** and **Figure 9** of the paper.
+You should observe that HumBird-2 achieves lower good-case latency and lower bandwidth usage than DispersedSimplex, which is consistent with **Figure 8** and **Figure 9** of the paper.
 
 > **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 120 seconds, e.g., by running `./scripts/run_experiment_4.sh 150`.
