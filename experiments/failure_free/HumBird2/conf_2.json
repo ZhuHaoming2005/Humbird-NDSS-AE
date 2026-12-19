@@ -1,0 +1,115 @@
+{
+  "maxBatchSize": 1000,
+  "maxTxSize": 128,
+  "verbose": false,
+  "evalMode": 1,
+  "recordVirtualTxInfo": false,
+  "randomLeaderElection": false,
+  "leaderRandSeed": 0,
+  "consensus": 4,
+  "batchSize": 1,
+  "humbird2": {
+    "Delta": 50,
+    "largeDelta": 1000,
+    "largeSlotCount": 2,
+    "syncPeriod": 10000,
+    "allowEarlyProposal": false,
+    "numOfMal": 5,
+    "test": "leader-allh",
+    "faultRandSeed": 321,
+    "optimizeFor1h1m": false
+  },
+  "replicas": [
+    {
+         "id": "0",
+         "host": "localhost",
+         "port": "11000"
+      },
+      {
+         "id": "1",
+         "host": "localhost",
+         "port": "11001"
+      },
+      {
+         "id": "2",
+         "host": "localhost",
+         "port": "11002"
+      },
+      {
+         "id": "3",
+         "host": "localhost",
+         "port": "11003"
+      },
+      {
+         "id": "4",
+         "host": "localhost",
+         "port": "11004"
+      },
+      {
+         "id": "5",
+         "host": "localhost",
+         "port": "11005"
+      },
+      {
+         "id": "6",
+         "host": "localhost",
+         "port": "11006"
+      },
+      {
+         "id": "7",
+         "host": "localhost",
+         "port": "11007"
+      },
+      {
+         "id": "8",
+         "host": "localhost",
+         "port": "11008"
+      },{
+         "id": "9",
+         "host": "localhost",
+         "port": "11009"
+      },
+      {
+         "id": "10",
+         "host": "localhost",
+         "port": "11010"
+      },
+      {
+         "id": "11",
+         "host": "localhost",
+         "port": "11011"
+      },
+      {
+         "id": "12",
+         "host": "localhost",
+         "port": "11012"
+      },
+      {
+         "id": "13",
+         "host": "localhost",
+         "port": "11013"
+      },
+      {
+         "id": "14",
+         "host": "localhost",
+         "port": "11014"
+      },{
+         "id": "15",
+         "host": "localhost",
+         "port": "11015"
+      }
+  ],
+  "sleepTimer": 50,
+  "clientTimer": 10000,
+  "broadcastTimer": 10000,
+  "tParameter": 0,
+  "thresholdMode": 1,
+  "evalInterval": 10,
+  "cryptoOpt": 1,
+  "local": true,
+  "maliciousNode": false,
+  "maliciousMode": 0,
+  "maliciousNID": "1,2",
+  "splitPorts": false,
+  "logOpt": 0
+}

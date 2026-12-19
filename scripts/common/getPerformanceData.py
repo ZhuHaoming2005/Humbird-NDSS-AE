@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 import sys
+from functools import partial
 from pathlib import Path
 
 
@@ -12,7 +13,7 @@ from pathlib import Path
 # 3. With --check, return a status to the polling script without printing metrics.
 # 4. Otherwise, reread the completed logs and print one protocol's results.
 #    E1 measures good-case latency, E2 throughput, E3 expected latency,
-#    and E4 good-case latency and bandwidth usage (total bytes sent).
+#    E4 good-case latency and bandwidth usage, and E4.2 throughput.
 
 # Map numeric consensus IDs in conf.json to their protocol config keys.
 PROTOCOL_KEYS = {
@@ -71,7 +72,7 @@ def _print_performance(protocol, metric, throughput, latency, sent, invalid_node
         if invalid_nodes:
             raise ValueError(f"Missing communication data for replicas {invalid_nodes}")
         print(f"{protocol}: latency={latency:.2f} ms, bandwidth usage={sent:,} Bytes")
-    # E2 reports the mean of the per-replica transaction rates.
+    # E2 and E4.2 report the mean of the per-replica transaction rates.
     elif metric == "throughput":
         print(f"{protocol}: throughput={throughput:.2f} tx/s")
     # E1 reports the mean latency across all selected block records.
@@ -135,7 +136,33 @@ def _records(paths):
                     raise ValueError(f"Invalid performance record in {path} at line {number}")
 
 
-def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, metric):
+def _throughput_records(paths, *, start, stop):
+    """Read one block per measured height and emit the closing block last for E4.2."""
+    # A replica can log height 59 after height 60. Defer the closing record
+    # until all measured heights are present so polling and extraction agree.
+    # seen tracks distinct heights in [start, stop) for this replica.
+    # closing stores a block at or above stop as evidence of progress.
+    seen = set()
+    closing = None
+    for record in _records(paths):
+        height = record["height"]
+        if height >= stop:
+            # Keep reading. For example, the log may contain 58, 60, 61, 59.
+            # Neither 60 nor 61 contributes transactions to the measurement.
+            closing = record
+        elif height >= start and height not in seen:
+            # Count the transactions at each finalized height only once.
+            seen.add(height)
+            yield record
+        # Both callers stop at the first record at or above stop. Pass it
+        # to them only after yielding all 50 heights (10 through 59).
+        # If the file ends earlier, --check returns 1 and the shell polls again.
+        if closing is not None and len(seen) == stop - start:
+            yield closing
+            return
+
+
+def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, metric, read_records=_records):
     """Aggregate E1/E2/E4 throughput, latency, proposal intervals, and traffic deltas over [startHeight, stopHeight)."""
     # Pool latencies and proposal intervals across replicas. For throughput,
     # each replica contributes one rate for the whole measurement window.
@@ -153,7 +180,9 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
             # blocks at heights 10–59 from this replica's log.
             blocks = []
             baseline_communication = None
-            for parsed_block in _records(paths):
+            # Use the same reader as the readiness check so a late block
+            # accepted during polling also contributes to the final rate.
+            for parsed_block in read_records(paths):
                 height = parsed_block["height"]
                 if height == startHeight - 1:
                     baseline_communication = parsed_block["communication"]
@@ -268,6 +297,8 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
                 continue
 
             # Convert transactions per millisecond to transactions per second.
+            # E4.2 uses the same formula as E2. The final result averages
+            # these rates because all replicas finalize the same transactions.
             tps = (total_tx * 1000.0) / time_span
 
             throughputs.append(tps)
@@ -296,7 +327,7 @@ def processCodebaseData(startHeight, stopHeight, option="", *, logs, protocol, m
     return m_throughput, m_latency, m_interval
 
 
-def _heights_ready(logs, start, stop, traffic):
+def _heights_ready(logs, start, stop, traffic, *, read_records=_records):
     """Return True when every active replica has complete blocks for [start, stop) and, for E4, valid traffic counters."""
     # E4 needs the counters just before the first measured block. For heights
     # 10–59, also require the block at height 9 as the traffic baseline.
@@ -306,7 +337,9 @@ def _heights_ready(logs, start, stop, traffic):
         # several log entries report the same block height.
         heights = set()
         previous = None
-        for record in _records(paths):
+        # E4.2 delays the closing block until all measured heights are present.
+        # The original experiments read records in file order.
+        for record in read_records(paths):
             height = record["height"]
             # A finalized block at height 60 or higher closes the default window.
             # Break before adding that block to the measured heights.
@@ -493,6 +526,10 @@ def main():
     # --target-round. All modes support polling and daily log selection.
     parser.add_argument("--start-height", type=int, default=10)
     parser.add_argument("--stop-height", type=int, help="exclusive upper bound")
+    # E4 and E4.2 share the same consensus IDs. The flag selects E4.2
+    # independently of the configuration filename.
+    parser.add_argument("--throughput", action="store_true",
+                        help="report mean per-replica throughput (tx/s) for a block height range")
     parser.add_argument("--runs", type=int)
     parser.add_argument("--check", action="store_true", help="exit 0 when ready, 1 while waiting, 2 on error")
     parser.add_argument("--target-round", type=int, default=1)
@@ -517,6 +554,8 @@ def main():
         parser.error("No active replicas")
 
     if config["recordVirtualTxInfo"]:
+        if args.throughput:
+            parser.error("--throughput requires block logs, not E3 round logs")
         # E3 checks one run during execution and the merged runs at the end.
         # An explicit count prevents polling from accepting too few runs.
         if args.check and args.runs is None:
@@ -528,12 +567,23 @@ def main():
         # E1/E2/E4 require a nonempty interval of positive block heights.
         if args.stop_height is None or not 1 <= args.start_height < args.stop_height:
             parser.error("specify --stop-height greater than --start-height")
-        # Select throughput for E2 and latency for E1. Both E4 protocols
-        # also require communication counters regardless of the failure setting.
-        metric = "throughput" if failures else "latency"
-        if consensus in (4, 5):
+        # E4.2 uses the E2 throughput calculation for the same protocols as E4.
+        # Only the original E4 needs traffic counters and a baseline at start - 1.
+        read_records = _records
+        if args.throughput:
+            metric = "throughput"
+            # partial fixes the two height bounds without reading any files.
+            # With the default E4.2 script arguments, calling read_records(paths)
+            # later calls _throughput_records(paths, start=10, stop=60).
+            read_records = partial(_throughput_records, start=args.start_height, stop=args.stop_height)
+        elif consensus in (4, 5):
             metric = "traffic"
-        ready = _heights_ready(logs, args.start_height, args.stop_height, metric == "traffic")
+        else:
+            metric = "throughput" if failures else "latency"
+        # Only traffic mode checks cumulative counters starting at height 9.
+        ready = _heights_ready(
+            logs, args.start_height, args.stop_height, metric == "traffic", read_records=read_records,
+        )
 
     # In --check mode, report readiness via exit code (0 = ready, 1 = still incomplete).
     if args.check:
@@ -555,7 +605,7 @@ def main():
     # Aggregate the validated block window and print the selected E1/E2/E4 metric.
     processCodebaseData(
         args.start_height, args.stop_height,
-        logs=logs, protocol=protocol, metric=metric,
+        logs=logs, protocol=protocol, metric=metric, read_records=read_records,
     )
 
 

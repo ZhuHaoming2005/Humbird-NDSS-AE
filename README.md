@@ -440,12 +440,13 @@ After evaluating both protocols, the script prints their average good-case laten
 
 ```text
 ===== Result =====
-[E1] HB1-Asym: latency=1003.28 ms | SRR-ST: latency=1008.84 ms
+[E1] HumBird1: latency=203.04 ms | SRR-ST: latency=227.15 ms
 ```
 
 You should observe that `HumBird1` achieves a lower good-case latency than `SRR-ST`, which is consistent with **Figure 3** and **Table I** of the paper.
 
 > **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 100 seconds, e.g., by running `./scripts/run_experiment_1.sh 120`.
+
 
 
 ### Experiment 2: Throughput of Synchronous Protocols under Failures
@@ -524,12 +525,12 @@ After evaluating both protocols, the script prints their average throughput side
 
 ```text
 ===== Result =====
-[E2] HumBird1: throughput=609.74 tx/s | SRR-ST: throughput=332.21 tx/s
+[E2] HumBird1: throughput=588.23 tx/s | SRR-ST: throughput=332.09 tx/s
 ```
 
 You should observe that `HumBird1` achieves higher throughput than `SRR-ST` under failures, which is consistent with **Figure 6** of the paper.
 
-> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 270 seconds.
+> **Note:** Exact values may vary with hardware and system load. If all three attempts time out, try increasing the timeout beyond the default of 270 seconds, e.g., by running `./scripts/run_experiment_2.sh 300`.
 
 
 ### Experiment 3: Average Latency of Synchronous Protocols under Failures
@@ -707,11 +708,12 @@ bash: line 1: 87719 Terminated: 15          "$WORK_DIR/bin/server" "$i" >> "$WOR
 ...
 ```
 
+
 After evaluating both protocols, the script prints their average good-case latency and bandwidth usage side by side:
 
 ```text
 ===== Result =====
-[E4] HumBird2: latency=<X> ms, bandwidth usage=<B1> Bytes | DispersedSimplex: latency=<Y> ms, bandwidth usage=<B2> Bytes
+[E4] HumBird2: latency=194.23 ms, bandwidth usage=25,566,000 Bytes | DispersedSimplex: latency=317.48 ms, bandwidth usage=38,828,879 Bytes
 ```
 
 You should observe that `HumBird2` achieves lower good-case latency and lower bandwidth usage than `DispersedSimplex`, which is consistent with **Figure 8** and **Figure 9** of the paper.
