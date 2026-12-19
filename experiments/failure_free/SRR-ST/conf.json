@@ -1,5 +1,5 @@
 {
-  "maxBatchSize": 1000,
+  "maxBatchSize": 100,
   "maxTxSize": 128,
   "verbose": false,
   "evalMode": 1,
