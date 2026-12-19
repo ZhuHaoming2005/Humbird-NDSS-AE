@@ -26,7 +26,7 @@ Copyright © 2025–2026 The HumBird Authors. HumBird is licensed under the [GNU
 A machine with the following minimum specifications is required:
 
 - Operating System: Ubuntu Server 22.04 LTS (amd64)
-- CPU: 4 cores
+- CPU: 8 cores
 - Memory: 16 GB
 - Disk: 40 GB of free space (SSD recommended)
 
@@ -349,6 +349,7 @@ open  /home/ubuntu/var/log/0/20261217_Eva.log
 21:56:38 [New Slot] Entering Slot: 449378954, Proposer: 1
 21:56:38 [Finalize] Finalizing Block of slot 449378953
 21:56:38 [Performance] the block with (proposer 1, slot 449378953, height 3) is finalized and contains 1 transactions. Latency:1006 ms, Throughput: 2*1000/13057 = 0 tx/s.
+...
 ```
 
 Finally, kill all servers and the client with the following commands:
@@ -366,7 +367,7 @@ The evaluation consists of four main experiments, each designed to validate one 
 ### Experiment 1: Good-Case Latency of Synchronous Protocols
 
 
-This experiment aims to reproduce the results shown in **Figure 3** of the paper, which evaluates the good-case latency of HumBird-1 and SyncRR under the failure-free scenario.
+This experiment aims to reproduce the results shown in **Figure 3** of the paper, which evaluates the good-case latency of HumBird-1 and SRR-ST under the failure-free scenario. SRR-ST is a communication-efficient variant of SyncRR in which each replica forwards only the signature on the hash of the block proposal when receiving a proposal.
 
 This experiment runs 5 server replicas and 1 client process on the local machine. The script creates a timestamped directory under `results/experiment_1/` with a separate subdirectory for each protocol.
 
@@ -538,7 +539,7 @@ You should observe that `HumBird1` achieves higher throughput than `SRR-ST` unde
 
 ### Experiment 3: Average Latency of Synchronous Protocols under Failures
 
-This experiment aims to reproduce the results shown in **Figure 7** of the paper, which evaluates the average latency of HumBird-1 and SRR-ST under random leader election in the high-failure scenario, where the number of faulty replicas is $\lfloor \frac{n-1}{2} \rfloor$.
+This experiment aims to reproduce the results shown in **Figure 7** of the paper, which evaluates the average transaction latency of HumBird-1 and SRR-ST under random leader election in the high-failure scenario, where the number of faulty replicas is $\lfloor \frac{n-1}{2} \rfloor$.
 
 This experiment runs 5 server replicas and 1 client process on the local machine. Replicas `1` and `3` simulate crash failures, while replicas `0`, `2`, and `4` remain honest and active. To evaluate the average latency under random leader election, the script runs each protocol 60 times by default, using a new leader election seed for each run.
 
